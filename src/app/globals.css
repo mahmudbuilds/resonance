@@ -92,45 +92,45 @@
 }
 
 .dark {
-  --background: #0d1116;
-  --foreground: #eef2f5;
-  --card: #151a21;
-  --card-foreground: #eef2f5;
-  --popover: #192028;
-  --popover-foreground: #eef2f5;
-  --primary: #eef2f5;
-  --primary-foreground: #111519;
-  --secondary: #1c232b;
+  --background: #090c10;
+  --foreground: #f2f6fa;
+  --card: #11161e;
+  --card-foreground: #f2f6fa;
+  --popover: #151c26;
+  --popover-foreground: #f2f6fa;
+  --primary: #f2f6fa;
+  --primary-foreground: #090c10;
+  --secondary: #18202c;
   --secondary-foreground: #eef2f5;
-  --muted: #1c232b;
-  --muted-foreground: #92a0ad;
-  --accent: #222b35;
-  --accent-foreground: #eef2f5;
-  --destructive: #df5353;
+  --muted: #18202c;
+  --muted-foreground: #9aa8b8;
+  --accent: #1f2a38;
+  --accent-foreground: #f2f6fa;
+  --destructive: #ef5a5a;
   --destructive-foreground: #ffffff;
-  --border: rgba(255, 255, 255, 0.085);
-  --input: rgba(255, 255, 255, 0.14);
-  --ring: rgba(127, 183, 224, 0.42);
+  --border: rgba(255, 255, 255, 0.1);
+  --input: rgba(255, 255, 255, 0.16);
+  --ring: rgba(126, 192, 242, 0.48);
 
-  --surface-subtle: #11161c;
-  --sky-accent: #7fb7e0;
-  --accent-ink: #7fb7e0;
-  --studio-canvas: #0d1116;
-  --studio-row: rgba(255, 255, 255, 0.035);
-  --studio-row-hover: rgba(255, 255, 255, 0.065);
+  --surface-subtle: #0e131a;
+  --sky-accent: #7ec0f2;
+  --accent-ink: #7ec0f2;
+  --studio-canvas: #090c10;
+  --studio-row: rgba(255, 255, 255, 0.04);
+  --studio-row-hover: rgba(255, 255, 255, 0.08);
 
-  --sidebar: #11161c;
-  --sidebar-foreground: #eef2f5;
-  --sidebar-primary: #eef2f5;
-  --sidebar-primary-foreground: #111519;
-  --sidebar-accent: #1c232b;
-  --sidebar-accent-foreground: #eef2f5;
-  --sidebar-border: rgba(255, 255, 255, 0.08);
-  --sidebar-ring: rgba(127, 183, 224, 0.36);
+  --sidebar: #0e131a;
+  --sidebar-foreground: #f2f6fa;
+  --sidebar-primary: #f2f6fa;
+  --sidebar-primary-foreground: #090c10;
+  --sidebar-accent: #18202c;
+  --sidebar-accent-foreground: #f2f6fa;
+  --sidebar-border: rgba(255, 255, 255, 0.09);
+  --sidebar-ring: rgba(126, 192, 242, 0.4);
 
-  --scrollbar-thumb: rgba(255, 255, 255, 0.14);
-  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.26);
-  --selection-bg: rgba(127, 183, 224, 0.28);
+  --scrollbar-thumb: rgba(255, 255, 255, 0.16);
+  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.3);
+  --selection-bg: rgba(126, 192, 242, 0.3);
   --selection-fg: #ffffff;
 }
 
@@ -178,43 +178,43 @@
 }
 
 .dark .studio-theme {
-  --background: #0d1116;
-  --foreground: #eef2f5;
-  --card: #151a21;
-  --card-foreground: #eef2f5;
-  --popover: #192028;
-  --popover-foreground: #eef2f5;
-  --primary: #eef2f5;
-  --primary-foreground: #111519;
-  --secondary: #1c232b;
-  --secondary-foreground: #eef2f5;
-  --muted: #1c232b;
-  --muted-foreground: #92a0ad;
-  --accent: #222b35;
-  --accent-foreground: #eef2f5;
-  --destructive: #df5353;
+  --background: #090c10;
+  --foreground: #f2f6fa;
+  --card: #11161e;
+  --card-foreground: #f2f6fa;
+  --popover: #151c26;
+  --popover-foreground: #f2f6fa;
+  --primary: #f2f6fa;
+  --primary-foreground: #090c10;
+  --secondary: #18202c;
+  --secondary-foreground: #f2f6fa;
+  --muted: #18202c;
+  --muted-foreground: #9aa8b8;
+  --accent: #1f2a38;
+  --accent-foreground: #f2f6fa;
+  --destructive: #ef5a5a;
   --destructive-foreground: #ffffff;
-  --border: rgba(255, 255, 255, 0.08);
-  --input: rgba(255, 255, 255, 0.13);
-  --ring: rgba(127, 183, 224, 0.35);
+  --border: rgba(255, 255, 255, 0.1);
+  --input: rgba(255, 255, 255, 0.16);
+  --ring: rgba(126, 192, 242, 0.42);
 
-  --surface-subtle: #11161c;
-  --studio-canvas: #0d1116;
-  --studio-row: rgba(255, 255, 255, 0.035);
-  --studio-row-hover: rgba(255, 255, 255, 0.065);
-  --sky-accent: #7fb7e0;
-  --accent-ink: #7fb7e0;
+  --surface-subtle: #0e131a;
+  --studio-canvas: #090c10;
+  --studio-row: rgba(255, 255, 255, 0.04);
+  --studio-row-hover: rgba(255, 255, 255, 0.08);
+  --sky-accent: #7ec0f2;
+  --accent-ink: #7ec0f2;
 
-  --sidebar: #11161c;
-  --sidebar-foreground: #eef2f5;
-  --sidebar-primary: #eef2f5;
-  --sidebar-primary-foreground: #111519;
-  --sidebar-accent: #1c232b;
-  --sidebar-accent-foreground: #eef2f5;
-  --sidebar-border: transparent;
-  --sidebar-ring: rgba(127, 183, 224, 0.3);
+  --sidebar: #0e131a;
+  --sidebar-foreground: #f2f6fa;
+  --sidebar-primary: #f2f6fa;
+  --sidebar-primary-foreground: #090c10;
+  --sidebar-accent: #18202c;
+  --sidebar-accent-foreground: #f2f6fa;
+  --sidebar-border: rgba(255, 255, 255, 0.08);
+  --sidebar-ring: rgba(126, 192, 242, 0.36);
 
-  --selection-bg: rgba(127, 183, 224, 0.25);
+  --selection-bg: rgba(126, 192, 242, 0.28);
   --selection-fg: #ffffff;
 }
 
@@ -256,11 +256,11 @@
 }
 
 .dark .floating-pill-nav {
-  background: rgba(21, 26, 33, 0.86);
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(17, 22, 30, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.11);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 14px 36px -12px rgba(0, 0, 0, 0.5);
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 16px 40px -12px rgba(0, 0, 0, 0.65);
 }
 
 .bento-canvas {
@@ -281,10 +281,15 @@
 }
 
 .dark .bento-card {
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: linear-gradient(
+    180deg,
+    rgba(22, 29, 39, 0.96) 0%,
+    rgba(15, 20, 28, 0.98) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.095);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.03),
-    0 12px 30px -16px rgba(0, 0, 0, 0.45);
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 16px 36px -18px rgba(0, 0, 0, 0.65);
 }
 
 .bento-capsule {
@@ -309,14 +314,22 @@
 }
 
 .dark .bento-capsule {
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: linear-gradient(
+    180deg,
+    rgba(22, 29, 39, 0.96) 0%,
+    rgba(15, 20, 28, 0.98) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.095);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.035),
-    0 8px 22px -14px rgba(0, 0, 0, 0.5);
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 12px 28px -14px rgba(0, 0, 0, 0.65);
 }
 
 .dark .bento-capsule:hover {
-  border-color: rgba(127, 183, 224, 0.28);
+  border-color: rgba(126, 192, 242, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 18px 36px -16px rgba(0, 0, 0, 0.72);
 }
 
 .bento-row {

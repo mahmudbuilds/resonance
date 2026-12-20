@@ -114,11 +114,11 @@ export default function LandingPage() {
                 fill
                 priority
                 sizes="100vw"
-                className="object-cover object-bottom select-none pointer-events-none animate-hero-media dark:brightness-[0.36] dark:saturate-[0.7]"
+                className="object-cover object-bottom select-none pointer-events-none animate-hero-media dark:brightness-[0.26] dark:saturate-[0.5] dark:contrast-[1.08]"
               />
               <div
                 aria-hidden="true"
-                className="absolute inset-0 bg-gradient-to-b from-white/25 via-transparent to-transparent dark:from-[#0d1116]/70 dark:via-[#0d1116]/35 dark:to-[#0d1116]/55 pointer-events-none"
+                className="absolute inset-0 bg-gradient-to-b from-white/25 via-transparent to-transparent dark:from-[#090d12]/88 dark:via-[#0b1118]/65 dark:to-[#090d12]/95 pointer-events-none"
               />
             </>
           }
@@ -128,16 +128,16 @@ export default function LandingPage() {
                 href="/"
                 className="flex items-center gap-2.5 shrink-0 group"
               >
-                <span className="size-8 rounded-[10px] bg-[#171a1d] dark:bg-[#eef2f5] flex items-center justify-center shadow-xs transition-transform duration-200 group-hover:scale-105">
+                <span className="size-8 rounded-[10px] bg-white border border-black/[0.08] dark:border-white/[0.14] flex items-center justify-center shadow-xs transition-transform duration-200 group-hover:scale-105 overflow-hidden">
                   <Image
                     src="/logo.png"
                     alt="Resonance"
-                    width={18}
-                    height={18}
-                    className="size-[18px] object-contain dark:invert"
+                    width={22}
+                    height={22}
+                    className="size-[22px] object-contain"
                   />
                 </span>
-                <span className="text-[17px] font-semibold tracking-[-0.03em] text-[#171a1d] dark:text-[#eef2f5] whitespace-nowrap">
+                <span className="text-[17px] font-semibold tracking-[-0.03em] text-[#171a1d] dark:text-[#f2f6fa] whitespace-nowrap">
                   resonance
                 </span>
               </Link>
@@ -145,13 +145,13 @@ export default function LandingPage() {
               <MorphPillNav items={morphNavItems} />
 
               <div className="flex items-center gap-2 shrink-0">
-                <ModeToggle className="size-10 rounded-xl border border-black/[0.07] dark:border-white/[0.1] bg-white/85 dark:bg-[#151a21]/85 backdrop-blur-md hover:bg-white dark:hover:bg-[#1c232b] text-[#171a1d] dark:text-[#eef2f5] shadow-[0_2px_10px_-2px_rgba(23,26,29,0.06)]" />
-                <Button
-                  asChild
-                  className="h-10 px-5 rounded-xl bg-white dark:bg-[#eef2f5] text-[#171a1d] dark:text-[#111519] hover:bg-white/90 dark:hover:bg-white border border-black/[0.06] dark:border-transparent shadow-[0_2px_12px_-2px_rgba(23,26,29,0.08)] font-medium text-sm whitespace-nowrap active:scale-[0.98] transition-[background-color,transform]"
+                <ModeToggle className="size-10 rounded-xl border border-black/[0.07] dark:border-white/[0.12] bg-white/85 dark:bg-[#131922]/85 backdrop-blur-md hover:bg-white dark:hover:bg-[#1d2633] text-[#171a1d] dark:text-[#f2f6fa] shadow-[0_2px_10px_-2px_rgba(23,26,29,0.06)]" />
+                <Link
+                  href="/app"
+                  className="inline-flex items-center justify-center h-10 px-5 rounded-xl bg-white text-[#171a1d] hover:bg-[#171a1d] hover:text-white dark:bg-[#f2f6fa] dark:text-[#0b0f14] dark:hover:bg-[#7fb7e0] dark:hover:text-[#090d12] border border-black/[0.08] dark:border-transparent shadow-[0_2px_12px_-2px_rgba(23,26,29,0.08)] font-medium text-sm whitespace-nowrap active:scale-[0.98] transition-colors duration-200"
                 >
-                  <Link href="/sign-up" className="hover:text-white">Get started</Link>
-                </Button>
+                  Get started
+                </Link>
               </div>
             </header>
           }
