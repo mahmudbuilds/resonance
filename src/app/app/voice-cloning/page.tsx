@@ -431,7 +431,7 @@ export default function VoiceCloningPage() {
       <div className="mx-auto max-w-[1280px] space-y-6 animate-editorial-enter">
         {/* Header */}
         <header className="space-y-1">
-          <h1 className="text-[24px] sm:text-[26px] font-bold tracking-[-0.03em] text-foreground">
+          <h1 className="font-serif font-normal text-3xl sm:text-[2.3rem] tracking-[-0.03em] leading-[1.08] text-foreground">
             Voice Cloning
           </h1>
           <p className="text-[13px] text-muted-foreground max-w-xl leading-relaxed">

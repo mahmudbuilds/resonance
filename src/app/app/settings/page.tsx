@@ -176,7 +176,7 @@ export default function SettingsPage() {
     <div className="min-h-full px-5 py-6 sm:px-7 sm:py-8 lg:px-8 lg:py-8">
       <div className="mx-auto max-w-[1280px] space-y-6 animate-editorial-enter">
         <header className="space-y-1">
-          <h1 className="text-[24px] sm:text-[26px] font-bold tracking-[-0.03em] text-foreground">
+          <h1 className="font-serif font-normal text-3xl sm:text-[2.3rem] tracking-[-0.03em] leading-[1.08] text-foreground">
             Account Settings
           </h1>
           <p className="text-[13px] text-muted-foreground max-w-xl leading-relaxed">

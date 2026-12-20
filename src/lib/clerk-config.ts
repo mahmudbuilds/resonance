@@ -114,65 +114,81 @@ const sharedLayout = {
 export const clerkDarkAppearance = {
   baseTheme: dark,
   variables: {
-    colorPrimary: "#3b71ff",
-    colorWarning: "#e5484d",
-    colorTextOnPrimaryBackground: "#ffffff",
-    colorBackground: "#11161e",
-    colorInputBackground: "#0a0d12",
-    colorInputText: "#f0f3f7",
-    colorText: "#f0f3f7",
-    colorTextSecondary: "#8d98a7",
-    colorNeutral: "#f0f3f7",
-    colorForeground: "#f0f3f7",
-    colorMutedForeground: "#8d98a7",
-    colorMuted: "#18202b",
+    colorPrimary: "#eef2f5",
+    colorWarning: "#df5353",
+    colorTextOnPrimaryBackground: "#111519",
+    colorBackground: "#151a21",
+    colorInputBackground: "#0d1116",
+    colorInputText: "#eef2f5",
+    colorText: "#eef2f5",
+    colorTextSecondary: "#92a0ad",
+    colorNeutral: "#eef2f5",
+    colorForeground: "#eef2f5",
+    colorMutedForeground: "#92a0ad",
+    colorMuted: "#1c232b",
     colorShimmer: "rgba(255, 255, 255, 0.08)",
-    colorRing: "rgba(75, 126, 255, 0.45)",
+    colorRing: "rgba(127, 183, 224, 0.42)",
     colorModalBackdrop: "rgba(0, 0, 0, 0.65)",
-    colorInput: "rgba(255, 255, 255, 0.13)",
-    colorInputForeground: "#f0f3f7",
-    colorDanger: "#e5484d",
-    colorSuccess: "#22c55e",
+    colorInput: "rgba(255, 255, 255, 0.14)",
+    colorInputForeground: "#eef2f5",
+    colorDanger: "#df5353",
+    colorSuccess: "#2ea060",
     borderRadius: "0.75rem",
     fontFamily: "var(--font-sans)",
     fontSize: "0.875rem",
   },
-  elements: sharedElements,
+  elements: {
+    ...sharedElements,
+    formButtonPrimary:
+      "rounded-xl bg-primary text-primary-foreground hover:opacity-90 active:scale-[0.98] transition-[opacity,transform] font-medium text-sm h-10 border-none shadow-xs",
+    formFieldAction:
+      "text-[var(--sky-accent)] hover:opacity-80 text-xs font-medium",
+    footerActionLink:
+      "text-[var(--sky-accent)] hover:opacity-80 transition-opacity font-medium",
+  },
   layout: sharedLayout,
 };
 
 export const clerkLightAppearance = {
   variables: {
-    colorPrimary: "#1d5bff",
-    colorWarning: "#d12e34",
+    colorPrimary: "#171a1d",
+    colorWarning: "#c93b3b",
     colorTextOnPrimaryBackground: "#ffffff",
     colorBackground: "#ffffff",
-    colorInputBackground: "#f5f6f8",
-    colorInputText: "#0d1117",
-    colorText: "#0d1117",
-    colorTextSecondary: "#525c68",
-    colorNeutral: "#0d1117",
-    colorForeground: "#0d1117",
-    colorMutedForeground: "#525c68",
-    colorMuted: "#eceff3",
-    colorShimmer: "rgba(13, 17, 23, 0.06)",
-    colorRing: "rgba(29, 91, 255, 0.32)",
-    colorModalBackdrop: "rgba(13, 17, 23, 0.35)",
-    colorInput: "#cdd5df",
-    colorInputForeground: "#0d1117",
-    colorDanger: "#d12e34",
-    colorSuccess: "#16a34a",
+    colorInputBackground: "#f4f7f9",
+    colorInputText: "#171a1d",
+    colorText: "#171a1d",
+    colorTextSecondary: "#55626e",
+    colorNeutral: "#171a1d",
+    colorForeground: "#171a1d",
+    colorMutedForeground: "#55626e",
+    colorMuted: "#ebf0f4",
+    colorShimmer: "rgba(23, 26, 29, 0.06)",
+    colorRing: "rgba(58, 111, 156, 0.34)",
+    colorModalBackdrop: "rgba(23, 26, 29, 0.32)",
+    colorInput: "rgba(23, 26, 29, 0.14)",
+    colorInputForeground: "#171a1d",
+    colorDanger: "#c93b3b",
+    colorSuccess: "#2c7a4b",
     borderRadius: "0.75rem",
     fontFamily: "var(--font-sans)",
     fontSize: "0.875rem",
   },
-  elements: sharedElements,
+  elements: {
+    ...sharedElements,
+    formButtonPrimary:
+      "rounded-xl bg-primary text-primary-foreground hover:opacity-90 active:scale-[0.98] transition-[opacity,transform] font-medium text-sm h-10 border-none shadow-xs",
+    formFieldAction:
+      "text-[var(--sky-accent)] hover:opacity-80 text-xs font-medium",
+    footerActionLink:
+      "text-[var(--sky-accent)] hover:opacity-80 transition-opacity font-medium",
+  },
   layout: sharedLayout,
 };
 
 /** @deprecated Use clerkDarkAppearance or getClerkAppearance(theme) instead */
-export const clerkAppearance = clerkDarkAppearance;
+export const clerkAppearance = clerkLightAppearance;
 
 export function getClerkAppearance(theme: string | undefined) {
-  return theme === "light" ? clerkLightAppearance : clerkDarkAppearance;
+  return theme === "dark" ? clerkDarkAppearance : clerkLightAppearance;
 }

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { Geist_Mono, Newsreader, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import ClerkThemeProvider from "@/components/ClerkThemeProvider";
 import ConvexClientProvider from "@/components/ConvexClientProvider";
@@ -7,6 +7,14 @@ import { ThemeProvider } from "@/components/theme-provider";
 import UserSync from "@/components/UserSync";
 import { Toaster } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
+
+const newsreader = Newsreader({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  style: ["normal", "italic"],
+  variable: "--font-newsreader",
+  display: "swap",
+});
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -39,6 +47,7 @@ export default function RootLayout({
       lang="en"
       className={cn(
         "h-full antialiased",
+        newsreader.variable,
         plusJakartaSans.variable,
         geistMono.variable,
         "font-sans",
@@ -47,8 +56,8 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col bg-background text-foreground">
         <ThemeProvider
           attribute="class"
-          defaultTheme="system"
-          enableSystem={true}
+          defaultTheme="light"
+          enableSystem={false}
           disableTransitionOnChange
         >
           <ClerkThemeProvider>

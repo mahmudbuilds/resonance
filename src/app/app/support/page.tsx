@@ -36,11 +36,11 @@ export default function SupportPage() {
   return (
     <div className="min-h-full px-5 py-6 sm:px-7 sm:py-8 lg:px-8 lg:py-8">
       <div className="mx-auto max-w-[1280px] space-y-6 animate-editorial-enter">
-        <header className="space-y-1">
-          <h1 className="text-[24px] sm:text-[26px] font-bold tracking-[-0.03em] text-foreground">
+        <header className="space-y-1.5">
+          <h1 className="font-serif font-normal text-3xl sm:text-[2.3rem] tracking-[-0.03em] leading-[1.08] text-foreground">
             Help &amp; Support
           </h1>
-          <p className="text-[13px] text-muted-foreground max-w-xl leading-relaxed">
+          <p className="text-sm text-muted-foreground max-w-xl leading-relaxed">
             Browse answers to common studio questions or email our engineering
             support team.
           </p>
@@ -48,13 +48,13 @@ export default function SupportPage() {
 
         <div className="grid lg:grid-cols-12 gap-5 items-start">
           {/* FAQ Knowledge Base */}
-          <section className="bento-card lg:col-span-7 p-6 space-y-5">
+          <section className="bento-card lg:col-span-7 p-6 sm:p-7 space-y-5">
             <div className="flex items-center gap-2.5">
-              <span className="flex size-8 items-center justify-center rounded-full bg-secondary text-foreground">
-                <ChatCircleTextIcon weight="bold" className="size-4" />
+              <span className="flex size-8 items-center justify-center rounded-xl bg-secondary text-foreground">
+                <ChatCircleTextIcon weight="regular" className="size-4" />
               </span>
-              <h2 className="text-[15px] font-bold tracking-[-0.02em] text-foreground">
-                Frequently Asked Questions
+              <h2 className="font-serif font-normal text-xl tracking-[-0.02em] text-foreground">
+                Frequently asked questions
               </h2>
             </div>
 
@@ -65,7 +65,7 @@ export default function SupportPage() {
                   value={`item-${i}`}
                   className="bento-row border-0 px-4"
                 >
-                  <AccordionTrigger className="text-[13.5px] font-semibold text-foreground hover:no-underline text-left py-4">
+                  <AccordionTrigger className="text-[13.5px] font-medium text-foreground hover:no-underline text-left py-4">
                     {faq.q}
                   </AccordionTrigger>
                   <AccordionContent className="text-[13px] text-muted-foreground leading-relaxed pb-4">
@@ -77,18 +77,18 @@ export default function SupportPage() {
           </section>
 
           {/* Direct Contact */}
-          <aside className="bento-card lg:col-span-5 p-6 space-y-5">
+          <aside className="bento-card lg:col-span-5 p-6 sm:p-7 space-y-5">
             <div className="flex items-center gap-2.5">
-              <span className="flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground">
+              <span className="flex size-8 items-center justify-center rounded-xl bg-primary text-primary-foreground">
                 <EnvelopeSimpleIcon weight="fill" className="size-4" />
               </span>
-              <h2 className="text-[15px] font-bold tracking-[-0.02em] text-foreground">
-                Direct Contact
+              <h2 className="font-serif font-normal text-xl tracking-[-0.02em] text-foreground">
+                Direct contact
               </h2>
             </div>
 
             <div className="space-y-1.5">
-              <h3 className="text-lg font-bold text-foreground tracking-[-0.02em]">
+              <h3 className="text-base font-medium text-foreground">
                 Need direct assistance?
               </h3>
               <p className="text-[13px] text-muted-foreground leading-relaxed">
@@ -98,14 +98,14 @@ export default function SupportPage() {
             </div>
 
             <div className="bento-row p-4 flex items-center gap-3.5">
-              <div className="size-10 rounded-full bg-card shadow-2xs flex items-center justify-center text-foreground shrink-0">
-                <EnvelopeSimpleIcon weight="fill" className="size-4" />
+              <div className="size-10 rounded-xl bg-card border border-border flex items-center justify-center text-foreground shrink-0">
+                <EnvelopeSimpleIcon weight="regular" className="size-4" />
               </div>
               <div className="min-w-0">
                 <div className="text-[11px] font-medium text-muted-foreground">
-                  Email Support
+                  Email support
                 </div>
-                <div className="text-sm font-bold text-foreground truncate">
+                <div className="text-sm font-medium text-foreground truncate">
                   support@resonance.ai
                 </div>
               </div>
@@ -113,10 +113,10 @@ export default function SupportPage() {
 
             <Button
               asChild
-              className="w-full rounded-full h-10 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs"
+              className="w-full rounded-xl h-10 bg-primary hover:opacity-90 text-primary-foreground font-medium text-sm"
             >
               <a href="mailto:support@resonance.ai">
-                Email Support
+                Email support
                 <ArrowRightIcon weight="bold" className="size-3.5 ml-2" />
               </a>
             </Button>
