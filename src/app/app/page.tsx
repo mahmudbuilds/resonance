@@ -224,7 +224,7 @@ export default function DashboardOverviewPage() {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
               <Link
                 href="/app/text-to-speech"
-                className="group bento-row p-3.5 sm:p-0 sm:bg-transparent sm:border-transparent sm:hover:bg-transparent sm:hover:border-transparent space-y-1 min-w-0 overflow-hidden"
+                className="group rounded-2xl border border-transparent bg-[var(--studio-row)] p-3.5 transition-colors hover:border-border hover:bg-[var(--studio-row-hover)] sm:rounded-none sm:border-transparent sm:bg-transparent sm:p-0 sm:hover:border-transparent sm:hover:bg-transparent space-y-1 min-w-0"
               >
                 {numberOfUserGenerations === undefined ? (
                   <Skeleton className="h-8 w-14 rounded-lg" />
@@ -234,13 +234,13 @@ export default function DashboardOverviewPage() {
                   </div>
                 )}
                 <div className="text-xs text-muted-foreground pt-1 truncate">
-                  generations
+                  {numberOfUserGenerations === 1 ? "generation" : "generations"}
                 </div>
               </Link>
 
               <Link
                 href="/app/voices"
-                className="group bento-row p-3.5 sm:p-0 sm:bg-transparent sm:border-transparent sm:hover:bg-transparent sm:hover:border-transparent space-y-1 min-w-0 overflow-hidden"
+                className="group rounded-2xl border border-transparent bg-[var(--studio-row)] p-3.5 transition-colors hover:border-border hover:bg-[var(--studio-row-hover)] sm:rounded-none sm:border-transparent sm:bg-transparent sm:p-0 sm:hover:border-transparent sm:hover:bg-transparent space-y-1 min-w-0"
               >
                 {numberOfUserVoices === undefined ? (
                   <Skeleton className="h-8 w-14 rounded-lg" />
@@ -250,13 +250,13 @@ export default function DashboardOverviewPage() {
                   </div>
                 )}
                 <div className="text-xs text-muted-foreground pt-1 truncate">
-                  saved voices
+                  {numberOfUserVoices === 1 ? "saved voice" : "saved voices"}
                 </div>
               </Link>
 
               <Link
                 href="/app/voice-cloning"
-                className="group bento-row p-3.5 sm:p-0 sm:bg-transparent sm:border-transparent sm:hover:bg-transparent sm:hover:border-transparent space-y-1 min-w-0 overflow-hidden"
+                className="group rounded-2xl border border-transparent bg-[var(--studio-row)] p-3.5 transition-colors hover:border-border hover:bg-[var(--studio-row-hover)] sm:rounded-none sm:border-transparent sm:bg-transparent sm:p-0 sm:hover:border-transparent sm:hover:bg-transparent space-y-1 min-w-0"
               >
                 {clonedVoices === undefined ? (
                   <Skeleton className="h-8 w-12 rounded-lg" />
@@ -266,7 +266,9 @@ export default function DashboardOverviewPage() {
                   </div>
                 )}
                 <div className="text-xs text-muted-foreground pt-1 truncate">
-                  cloned profiles
+                  {clonedVoices?.length === 1
+                    ? "cloned profile"
+                    : "cloned profiles"}
                 </div>
               </Link>
 
@@ -277,7 +279,7 @@ export default function DashboardOverviewPage() {
                     ? `${(currentUser.credits ?? 0).toLocaleString()} credits remaining`
                     : undefined
                 }
-                className="group bento-row p-3.5 sm:p-0 sm:bg-transparent sm:border-transparent sm:hover:bg-transparent sm:hover:border-transparent space-y-1 min-w-0 overflow-hidden"
+                className="group rounded-2xl border border-transparent bg-[var(--studio-row)] p-3.5 transition-colors hover:border-border hover:bg-[var(--studio-row-hover)] sm:rounded-none sm:border-transparent sm:bg-transparent sm:p-0 sm:hover:border-transparent sm:hover:bg-transparent space-y-1 min-w-0"
               >
                 {currentUser === undefined ? (
                   <Skeleton className="h-8 w-16 rounded-lg" />
@@ -366,7 +368,7 @@ export default function DashboardOverviewPage() {
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={chartData}
-                  margin={{ top: 8, right: 6, left: -12, bottom: 0 }}
+                  margin={{ top: 8, right: 6, left: 0, bottom: 0 }}
                   barGap={3}
                 >
                   <CartesianGrid
@@ -387,7 +389,7 @@ export default function DashboardOverviewPage() {
                     axisLine={false}
                     tickLine={false}
                     allowDecimals={false}
-                    width={36}
+                    width={40}
                     tick={{ fill: "var(--muted-foreground)", fontSize: 10.5 }}
                   />
                   <Tooltip

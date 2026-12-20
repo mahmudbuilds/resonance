@@ -334,18 +334,20 @@
     0 18px 36px -16px rgba(0, 0, 0, 0.72);
 }
 
-.bento-row {
-  background-color: var(--studio-row);
-  border-radius: 1rem;
-  border: 1px solid transparent;
-  transition:
-    background-color 160ms var(--ease-studio),
-    border-color 160ms var(--ease-studio);
-}
+@layer components {
+  .bento-row {
+    background-color: var(--studio-row);
+    border-radius: 1rem;
+    border: 1px solid transparent;
+    transition:
+      background-color 160ms var(--ease-studio),
+      border-color 160ms var(--ease-studio);
+  }
 
-.bento-row:hover {
-  background-color: var(--studio-row-hover);
-  border-color: var(--border);
+  .bento-row:hover {
+    background-color: var(--studio-row-hover);
+    border-color: var(--border);
+  }
 }
 
 /* Architectural studio surfaces (landing / legacy compatibility) */
