@@ -165,15 +165,15 @@ export default function SettingsPage() {
 
   if (!isClerkLoaded || currentUser === undefined) {
     return (
-      <div className="min-h-full px-5 py-6 sm:px-7 sm:py-8 lg:px-8 lg:py-8">
-        <div className="mx-auto max-w-[1280px] space-y-6">
+      <div className="min-h-full px-4 py-5 sm:px-8 sm:py-8 lg:px-10 lg:py-8">
+        <div className="mx-auto max-w-[1280px] space-y-5 sm:space-y-6">
           <div className="space-y-2">
-            <Skeleton className="h-8 w-48 rounded-full" />
-            <Skeleton className="h-4 w-72 rounded-full" />
+            <Skeleton className="h-8 w-48 rounded-xl" />
+            <Skeleton className="h-4 w-72 max-w-full rounded-xl" />
           </div>
-          <div className="grid lg:grid-cols-12 gap-5">
-            <Skeleton className="lg:col-span-8 h-80 rounded-[26px]" />
-            <Skeleton className="lg:col-span-4 h-60 rounded-[26px]" />
+          <div className="grid lg:grid-cols-12 gap-4 sm:gap-5">
+            <Skeleton className="lg:col-span-8 h-80 rounded-[22px]" />
+            <Skeleton className="lg:col-span-4 h-60 rounded-[22px]" />
           </div>
         </div>
       </div>
@@ -181,10 +181,10 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="min-h-full px-5 py-6 sm:px-7 sm:py-8 lg:px-8 lg:py-8">
-      <div className="mx-auto max-w-[1280px] space-y-6 animate-editorial-enter">
-        <header className="space-y-1">
-          <h1 className="font-serif font-normal text-3xl sm:text-[2.3rem] tracking-[-0.03em] leading-[1.08] text-foreground">
+    <div className="min-h-full px-4 py-5 sm:px-8 sm:py-8 lg:px-10 lg:py-8">
+      <div className="mx-auto max-w-[1280px] space-y-5 sm:space-y-6 animate-editorial-enter min-w-0">
+        <header className="space-y-1 min-w-0">
+          <h1 className="font-serif font-normal text-[1.95rem] sm:text-[2.3rem] tracking-[-0.03em] leading-[1.08] text-foreground">
             Account Settings
           </h1>
           <p className="text-[13px] text-muted-foreground max-w-xl leading-relaxed">
@@ -193,37 +193,37 @@ export default function SettingsPage() {
           </p>
         </header>
 
-        <Tabs defaultValue="profile" className="w-full space-y-5">
-          <TabsList className="bg-card p-1.5 rounded-full h-11 w-full sm:w-auto shadow-xs border-0">
+        <Tabs defaultValue="profile" className="w-full space-y-4 sm:space-y-5">
+          <TabsList className="bg-card border border-border p-1 rounded-xl h-10 sm:h-11 w-full sm:w-auto">
             <TabsTrigger
               value="profile"
-              className="flex-1 sm:flex-initial rounded-full px-5 h-8 text-xs font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground gap-2 transition-all"
+              className="flex-1 sm:flex-initial rounded-lg px-4 h-8 text-xs font-medium data-[state=active]:bg-primary data-[state=active]:text-primary-foreground gap-2 transition-all"
             >
-              <UserIcon className="size-3.5" />
+              <UserIcon className="size-3.5 shrink-0" />
               Profile
             </TabsTrigger>
             <TabsTrigger
               value="appearance"
-              className="flex-1 sm:flex-initial rounded-full px-5 h-8 text-xs font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground gap-2 transition-all"
+              className="flex-1 sm:flex-initial rounded-lg px-4 h-8 text-xs font-medium data-[state=active]:bg-primary data-[state=active]:text-primary-foreground gap-2 transition-all"
             >
-              <SlidersHorizontalIcon className="size-3.5" />
+              <SlidersHorizontalIcon className="size-3.5 shrink-0" />
               Preferences
             </TabsTrigger>
           </TabsList>
 
-          <div className="grid lg:grid-cols-12 gap-5 items-start">
-            <div className="lg:col-span-8 space-y-5">
+          <div className="grid lg:grid-cols-12 gap-4 sm:gap-5 items-start">
+            <div className="lg:col-span-8 space-y-4 sm:space-y-5 min-w-0">
               <TabsContent
                 value="profile"
-                className="m-0 space-y-5 outline-none"
+                className="m-0 space-y-4 sm:space-y-5 outline-none"
               >
-                <section className="bento-card p-6 space-y-6">
+                <section className="bento-card p-5 sm:p-6 space-y-5 min-w-0">
                   <div className="flex items-center gap-2.5">
-                    <span className="flex size-8 items-center justify-center rounded-full bg-secondary text-foreground">
+                    <span className="flex size-8 items-center justify-center rounded-xl bg-secondary text-foreground shrink-0">
                       <UserIcon weight="bold" className="size-4" />
                     </span>
-                    <h2 className="text-[15px] font-bold tracking-[-0.02em] text-foreground">
-                      Personal Information
+                    <h2 className="font-serif font-normal text-lg tracking-[-0.02em] text-foreground">
+                      Personal information
                     </h2>
                   </div>
 
@@ -232,7 +232,7 @@ export default function SettingsPage() {
                       <div className="space-y-2">
                         <Label
                           htmlFor="firstName"
-                          className="text-xs font-semibold text-foreground"
+                          className="text-xs font-medium text-foreground"
                         >
                           First Name
                         </Label>
@@ -240,13 +240,13 @@ export default function SettingsPage() {
                           id="firstName"
                           value={firstName}
                           onChange={(e) => setFirstName(e.target.value)}
-                          className="bg-secondary/75 border-0 h-11 rounded-2xl px-4 text-sm shadow-none"
+                          className="bg-secondary/75 border-0 h-11 rounded-xl px-4 text-sm shadow-none"
                         />
                       </div>
                       <div className="space-y-2">
                         <Label
                           htmlFor="lastName"
-                          className="text-xs font-semibold text-foreground"
+                          className="text-xs font-medium text-foreground"
                         >
                           Last Name
                         </Label>
@@ -254,7 +254,7 @@ export default function SettingsPage() {
                           id="lastName"
                           value={lastName}
                           onChange={(e) => setLastName(e.target.value)}
-                          className="bg-secondary/75 border-0 h-11 rounded-2xl px-4 text-sm shadow-none"
+                          className="bg-secondary/75 border-0 h-11 rounded-xl px-4 text-sm shadow-none"
                         />
                       </div>
                     </div>
@@ -262,7 +262,7 @@ export default function SettingsPage() {
                     <div className="space-y-2">
                       <Label
                         htmlFor="email"
-                        className="text-xs font-semibold text-foreground"
+                        className="text-xs font-medium text-foreground"
                       >
                         Email Address
                       </Label>
@@ -273,13 +273,13 @@ export default function SettingsPage() {
                           type="email"
                           disabled
                           value={user?.primaryEmailAddress?.emailAddress || ""}
-                          className="bg-secondary/50 border-0 h-11 rounded-2xl px-4 text-muted-foreground text-sm pr-11 shadow-none"
+                          className="bg-secondary/50 border-0 h-11 rounded-xl px-4 text-muted-foreground text-sm pr-11 shadow-none"
                         />
                       </div>
                     </div>
                   </div>
 
-                  <div className="pt-4 border-t border-border flex items-center justify-end gap-3">
+                  <div className="pt-4 border-t border-border flex flex-wrap items-center justify-end gap-3">
                     {hasChanges && !isUpdating && (
                       <span className="text-xs text-muted-foreground flex items-center gap-1.5 animate-panel-swap">
                         <span className="size-1.5 rounded-full bg-primary animate-tally-pulse" />
@@ -289,7 +289,7 @@ export default function SettingsPage() {
                     <Button
                       onClick={handleCommitChanges}
                       disabled={isUpdating || !hasChanges}
-                      className="rounded-full h-10 px-6 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs cursor-pointer"
+                      className="rounded-xl h-10 px-6 bg-primary hover:bg-primary/90 text-primary-foreground font-medium text-xs cursor-pointer"
                     >
                       {isUpdating ? (
                         <>
@@ -303,13 +303,13 @@ export default function SettingsPage() {
                   </div>
                 </section>
 
-                <section className="bento-card p-6 space-y-4">
+                <section className="bento-card p-5 sm:p-6 space-y-4 min-w-0">
                   <div className="flex items-center gap-2.5 text-destructive">
-                    <span className="flex size-8 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+                    <span className="flex size-8 items-center justify-center rounded-xl bg-destructive/10 text-destructive shrink-0">
                       <ShieldWarningIcon weight="bold" className="size-4" />
                     </span>
-                    <h2 className="text-[15px] font-bold tracking-[-0.02em]">
-                      Delete Account
+                    <h2 className="font-serif font-normal text-lg tracking-[-0.02em]">
+                      Delete account
                     </h2>
                   </div>
 
@@ -324,16 +324,16 @@ export default function SettingsPage() {
                       <Button
                         variant="destructive"
                         disabled={isDecommissioning}
-                        className="rounded-full h-10 px-6 font-semibold text-xs cursor-pointer"
+                        className="rounded-xl h-10 px-6 font-medium text-xs cursor-pointer"
                       >
                         {isDecommissioning
                           ? "Deleting Data..."
                           : "Delete Account"}
                       </Button>
                     </AlertDialogTrigger>
-                    <AlertDialogContent className="bg-card border-border rounded-[26px] max-w-md">
+                    <AlertDialogContent className="bg-card border-border rounded-2xl max-w-md">
                       <AlertDialogHeader>
-                        <AlertDialogTitle className="text-base font-bold text-destructive flex items-center gap-2">
+                        <AlertDialogTitle className="text-base font-semibold text-destructive flex items-center gap-2">
                           <ShieldWarningIcon className="size-4 shrink-0" />
                           Confirm Deletion
                         </AlertDialogTitle>
@@ -343,12 +343,12 @@ export default function SettingsPage() {
                         </AlertDialogDescription>
                       </AlertDialogHeader>
                       <AlertDialogFooter className="mt-4">
-                        <AlertDialogCancel className="rounded-full h-9 px-4 text-xs font-semibold">
+                        <AlertDialogCancel className="rounded-xl h-9 px-4 text-xs font-medium">
                           Cancel
                         </AlertDialogCancel>
                         <AlertDialogAction
                           onClick={handleDecommission}
-                          className="rounded-full h-9 px-4 text-xs font-semibold bg-destructive hover:bg-destructive/90 text-destructive-foreground"
+                          className="rounded-xl h-9 px-4 text-xs font-medium bg-destructive hover:bg-destructive/90 text-destructive-foreground"
                         >
                           Confirm Deletion
                         </AlertDialogAction>
@@ -360,15 +360,15 @@ export default function SettingsPage() {
 
               <TabsContent
                 value="appearance"
-                className="m-0 space-y-5 outline-none"
+                className="m-0 space-y-4 sm:space-y-5 outline-none"
               >
-                <section className="bento-card p-6 space-y-5">
+                <section className="bento-card p-5 sm:p-6 space-y-5 min-w-0">
                   <div className="flex items-center gap-2.5">
-                    <span className="flex size-8 items-center justify-center rounded-full bg-secondary text-foreground">
+                    <span className="flex size-8 items-center justify-center rounded-xl bg-secondary text-foreground shrink-0">
                       <SlidersHorizontalIcon weight="bold" className="size-4" />
                     </span>
-                    <h2 className="text-[15px] font-bold tracking-[-0.02em] text-foreground">
-                      Notifications &amp; Haptic Feedback
+                    <h2 className="font-serif font-normal text-lg tracking-[-0.02em] text-foreground">
+                      Notifications &amp; haptics
                     </h2>
                   </div>
 
@@ -401,25 +401,26 @@ export default function SettingsPage() {
                     ].map((item) => (
                       <div
                         key={item.label}
-                        className="bento-row flex items-center justify-between p-4"
+                        className="bento-row flex items-center justify-between gap-4 p-4 min-w-0"
                       >
-                        <div className="space-y-0.5 pr-4">
-                          <Label className="text-[13.5px] font-semibold text-foreground block">
+                        <div className="space-y-0.5 min-w-0 flex-1">
+                          <Label className="text-[13.5px] font-medium text-foreground block">
                             {item.label}
                           </Label>
-                          <p className="text-xs text-muted-foreground">
+                          <p className="text-xs text-muted-foreground leading-snug">
                             {item.desc}
                           </p>
                         </div>
                         <Switch
                           checked={item.checked}
                           onCheckedChange={item.onChange}
+                          className="shrink-0"
                         />
                       </div>
                     ))}
                   </div>
 
-                  <div className="pt-4 border-t border-border flex items-center justify-end gap-3">
+                  <div className="pt-4 border-t border-border flex flex-wrap items-center justify-end gap-3">
                     {hasChanges && !isUpdating && (
                       <span className="text-xs text-muted-foreground flex items-center gap-1.5 animate-panel-swap">
                         <span className="size-1.5 rounded-full bg-primary animate-tally-pulse" />
@@ -429,7 +430,7 @@ export default function SettingsPage() {
                     <Button
                       onClick={handleCommitChanges}
                       disabled={isUpdating || !hasChanges}
-                      className="rounded-full h-10 px-6 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs cursor-pointer"
+                      className="rounded-xl h-10 px-6 bg-primary hover:bg-primary/90 text-primary-foreground font-medium text-xs cursor-pointer"
                     >
                       {isUpdating ? (
                         <>
@@ -446,14 +447,14 @@ export default function SettingsPage() {
             </div>
 
             {/* Right Support & Status Rail */}
-            <aside className="lg:col-span-4 space-y-5">
-              <section className="bento-card p-6 space-y-4">
+            <aside className="lg:col-span-4 space-y-4 sm:space-y-5 min-w-0">
+              <section className="bento-card p-5 sm:p-6 space-y-4 min-w-0">
                 <div className="flex items-center gap-2.5">
-                  <span className="flex size-8 items-center justify-center rounded-full bg-secondary text-foreground">
+                  <span className="flex size-8 items-center justify-center rounded-xl bg-secondary text-foreground shrink-0">
                     <EnvelopeSimpleIcon weight="bold" className="size-4" />
                   </span>
-                  <h2 className="text-[15px] font-bold tracking-[-0.02em] text-foreground">
-                    Need Help?
+                  <h2 className="font-serif font-normal text-lg tracking-[-0.02em] text-foreground">
+                    Need help?
                   </h2>
                 </div>
                 <p className="text-xs text-muted-foreground leading-relaxed">
@@ -463,38 +464,38 @@ export default function SettingsPage() {
                 <Button
                   variant="outline"
                   onClick={() => router.push("/app/support")}
-                  className="w-full h-10 rounded-full bg-secondary/80 border-0 hover:bg-primary hover:text-primary-foreground text-foreground text-xs font-semibold transition-colors cursor-pointer"
+                  className="w-full h-10 rounded-xl bg-secondary/80 border-0 hover:bg-primary hover:text-primary-foreground text-foreground text-xs font-medium transition-colors cursor-pointer"
                 >
                   <EnvelopeSimpleIcon className="size-3.5 mr-2" />
                   Contact Support
                 </Button>
               </section>
 
-              <section className="bento-card p-6 space-y-4">
+              <section className="bento-card p-5 sm:p-6 space-y-4 min-w-0">
                 <div className="flex items-center gap-2.5">
-                  <span className="flex size-8 items-center justify-center rounded-full bg-secondary text-foreground">
+                  <span className="flex size-8 items-center justify-center rounded-xl bg-secondary text-foreground shrink-0">
                     <PulseIcon weight="bold" className="size-4" />
                   </span>
-                  <h2 className="text-[15px] font-bold tracking-[-0.02em] text-foreground">
-                    Client Connection
+                  <h2 className="font-serif font-normal text-lg tracking-[-0.02em] text-foreground">
+                    Connection
                   </h2>
                 </div>
                 <div className="space-y-2.5 text-xs">
-                  <div className="bento-row px-4 py-2.5 flex justify-between items-center">
+                  <div className="bento-row px-4 py-2.5 flex justify-between items-center gap-2">
                     <span className="text-muted-foreground">Origin Probe</span>
                     <span className="font-mono font-semibold text-foreground">
                       {latency !== null ? "Reachable" : "Checking..."}
                     </span>
                   </div>
-                  <div className="bento-row px-4 py-2.5 flex justify-between items-center">
+                  <div className="bento-row px-4 py-2.5 flex justify-between items-center gap-2">
                     <span className="text-muted-foreground">Latency</span>
                     <span className="font-mono font-semibold text-foreground tabular-nums">
                       {latency !== null ? `${latency}ms` : "Checking..."}
                     </span>
                   </div>
-                  <div className="bento-row px-4 py-2.5 flex justify-between items-center">
+                  <div className="bento-row px-4 py-2.5 flex justify-between items-center gap-2">
                     <span className="text-muted-foreground">Sync</span>
-                    <span className="rounded-full bg-primary px-2.5 py-0.5 text-[10.5px] font-semibold text-primary-foreground">
+                    <span className="rounded-lg bg-primary px-2.5 py-0.5 text-[10.5px] font-medium text-primary-foreground">
                       {currentUser ? "Connected" : "Connecting"}
                     </span>
                   </div>

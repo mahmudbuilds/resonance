@@ -32,9 +32,9 @@ export default function AuthLayout({
               <Image
                 src="/logo.png"
                 alt="Resonance"
-                width={18}
-                height={18}
-                className="size-[18px] object-contain dark:invert"
+                width={20}
+                height={20}
+                className="size-5 object-contain invert dark:invert-0"
               />
             </span>
             <span className="text-[17px] font-semibold tracking-[-0.03em] text-[#171a1d] dark:text-[#eef2f5]">
@@ -90,9 +90,9 @@ export default function AuthLayout({
                 <Image
                   src="/logo.png"
                   alt="Resonance"
-                  width={18}
-                  height={18}
-                  className="size-[18px] object-contain dark:invert"
+                  width={20}
+                  height={20}
+                  className="size-5 object-contain invert dark:invert-0"
                 />
               </span>
               <span className="text-[17px] font-semibold tracking-[-0.03em] text-foreground">

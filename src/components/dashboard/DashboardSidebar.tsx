@@ -21,6 +21,7 @@ import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 import { ModeToggle } from "@/components/ui/mode-toggle";
 import { Skeleton } from "@/components/ui/skeleton";
+import { formatCompactNumber } from "@/lib/utils";
 import { api } from "../../../convex/_generated/api";
 
 export interface NavItem {
@@ -70,9 +71,7 @@ export const STUDIO_NAV_ITEMS: NavItem[] = [
 ];
 
 function formatCompactCount(value: number) {
-  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`;
-  if (value >= 1_000) return `${(value / 1_000).toFixed(1)}k`;
-  return String(value);
+  return formatCompactNumber(value);
 }
 
 /** Mobile sheet sidebar content */
@@ -115,9 +114,9 @@ export function StudioSidebarContent({
             <Image
               src="/logo.png"
               alt="Resonance"
-              width={18}
-              height={18}
-              className="size-[18px] object-contain dark:invert"
+              width={20}
+              height={20}
+              className="size-5 object-contain invert dark:invert-0"
             />
           </span>
           <span className="text-[17px] font-semibold tracking-[-0.03em] text-foreground">
@@ -250,9 +249,9 @@ export default function DashboardSidebar() {
           <Image
             src="/logo.png"
             alt="Resonance"
-            width={18}
-            height={18}
-            className="size-[18px] object-contain dark:invert"
+            width={20}
+            height={20}
+            className="size-5 object-contain invert dark:invert-0"
           />
         </span>
         <span className="text-[17px] font-semibold tracking-[-0.03em] text-foreground whitespace-nowrap">
@@ -307,7 +306,7 @@ export default function DashboardSidebar() {
         {currentUser !== undefined && (
           <Link
             href="/app/settings"
-            title="Remaining credits"
+            title={`${(currentUser?.credits ?? 0).toLocaleString()} credits remaining`}
             className="hidden xl:inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-card border border-border text-xs font-medium text-muted-foreground hover:text-foreground hover:border-foreground/20 transition-colors tabular-nums whitespace-nowrap"
           >
             <span className="text-foreground font-semibold">

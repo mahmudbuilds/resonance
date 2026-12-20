@@ -27,7 +27,7 @@ export default function MobileBottomNav() {
       aria-label="Mobile studio navigation"
       className="lg:hidden fixed inset-x-0 bottom-0 z-40 pointer-events-none px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
     >
-      <div className="pointer-events-auto mx-auto max-w-md floating-pill-nav rounded-2xl p-1.5">
+      <div className="pointer-events-auto mx-auto max-w-md floating-pill-nav rounded-2xl p-1">
         <ul className="grid grid-cols-5 items-center gap-0.5">
           {MOBILE_NAV_ITEMS.map((item) => {
             const isActive =
@@ -42,7 +42,7 @@ export default function MobileBottomNav() {
                   href={item.url}
                   aria-current={isActive ? "page" : undefined}
                   className={cn(
-                    "relative flex flex-col items-center justify-center gap-0.5 rounded-xl py-2 px-1 transition-colors duration-200 select-none active:scale-[0.96]",
+                    "relative flex flex-col items-center justify-center gap-1 rounded-xl py-2 px-1 transition-colors duration-200 select-none active:scale-[0.96]",
                     isActive
                       ? "text-primary-foreground"
                       : "text-muted-foreground hover:text-foreground",
@@ -56,12 +56,12 @@ export default function MobileBottomNav() {
                           ? { duration: 0 }
                           : { type: "spring", stiffness: 420, damping: 34 }
                       }
-                      className="absolute inset-0 rounded-xl bg-primary shadow-[0_6px_16px_-6px_rgba(23,26,29,0.45)] dark:shadow-[0_6px_18px_-6px_rgba(0,0,0,0.65)]"
+                      className="absolute inset-0 rounded-xl bg-primary shadow-[0_6px_16px_-6px_rgba(23,26,29,0.4)] dark:shadow-[0_6px_18px_-6px_rgba(0,0,0,0.65)]"
                     />
                   )}
                   <Icon
                     weight={isActive ? "fill" : "regular"}
-                    className="relative z-10 size-[19px] shrink-0"
+                    className="relative z-10 size-[18px] shrink-0"
                   />
                   <span className="relative z-10 text-[10px] font-medium leading-none tracking-[-0.01em] truncate max-w-full">
                     {item.shortTitle}

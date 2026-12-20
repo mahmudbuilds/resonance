@@ -41,6 +41,7 @@ import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useLocalStorage } from "@/hooks/use-local-storage";
+import { formatCompactNumber } from "@/lib/utils";
 import { api } from "../../../../convex/_generated/api";
 import type { Id } from "../../../../convex/_generated/dataModel";
 
@@ -230,12 +231,12 @@ export default function TextToSpeechPage() {
   const hasVoices = (voices?.length ?? 0) > 0;
 
   return (
-    <div className="min-h-full px-5 py-6 sm:px-8 sm:py-8 lg:px-10 lg:py-8">
-      <div className="mx-auto max-w-[1280px] space-y-6 animate-editorial-enter">
+    <div className="min-h-full px-4 py-5 sm:px-8 sm:py-8 lg:px-10 lg:py-8">
+      <div className="mx-auto max-w-[1280px] space-y-5 sm:space-y-6 animate-editorial-enter min-w-0">
         {/* Header */}
         <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <h1 className="font-serif font-normal text-3xl sm:text-[2.3rem] tracking-[-0.03em] leading-[1.08] text-foreground">
+          <div className="space-y-1 min-w-0">
+            <h1 className="font-serif font-normal text-[1.95rem] sm:text-[2.3rem] tracking-[-0.03em] leading-[1.08] text-foreground">
               Text to Speech
             </h1>
             <p className="text-[13px] text-muted-foreground max-w-xl leading-relaxed">
@@ -249,26 +250,29 @@ export default function TextToSpeechPage() {
           </div>
 
           {currentUser && (
-            <div className="inline-flex items-center gap-2.5 rounded-xl bg-card border border-border px-4 py-2 w-fit shrink-0">
+            <div
+              title={`${currentUser.credits.toLocaleString()} credits remaining`}
+              className="inline-flex items-center gap-2.5 rounded-xl bg-card border border-border px-3.5 py-2 w-fit max-w-full shrink-0"
+            >
               <CoinsIcon
                 weight="regular"
-                className="size-4 text-muted-foreground"
+                className="size-4 text-muted-foreground shrink-0"
               />
               <span className="text-xs font-medium text-muted-foreground">
                 Credits
               </span>
               <span className="font-mono text-sm font-semibold tabular-nums text-foreground">
-                {currentUser.credits.toLocaleString()}
+                {formatCompactNumber(currentUser.credits)}
               </span>
             </div>
           )}
         </header>
 
         {/* Primary Bento Split: Script Editor + Voice Inspector */}
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-5 items-start">
           {/* Script Editor Card */}
-          <section className="bento-card xl:col-span-8 overflow-hidden flex flex-col min-h-[480px]">
-            <div className="px-6 py-4 flex flex-wrap items-center justify-between gap-3 border-b border-border">
+          <section className="bento-card xl:col-span-8 min-w-0 overflow-hidden flex flex-col min-h-[420px] sm:min-h-[480px]">
+            <div className="px-4 sm:px-6 py-3.5 sm:py-4 flex flex-wrap items-center justify-between gap-3 border-b border-border">
               <div className="flex items-center gap-2.5">
                 <span className="flex size-8 items-center justify-center rounded-xl bg-secondary text-foreground">
                   <TextTIcon weight="bold" className="size-4" />
@@ -370,8 +374,8 @@ export default function TextToSpeechPage() {
               />
             </div>
 
-            <div className="border-t border-border px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-4 bg-secondary/35">
-              <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground w-full sm:w-auto">
+            <div className="border-t border-border px-4 sm:px-6 py-3.5 sm:py-4 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 bg-secondary/35">
+              <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs text-muted-foreground w-full sm:w-auto">
                 <span className="rounded-xl bg-card border border-border px-3 py-1">
                   <span
                     className={
@@ -419,7 +423,7 @@ export default function TextToSpeechPage() {
           </section>
 
           {/* Voice & Parameters Inspector Card */}
-          <aside className="bento-card xl:col-span-4 p-6 space-y-5 xl:sticky xl:top-24">
+          <aside className="bento-card xl:col-span-4 p-5 sm:p-6 space-y-5 min-w-0 xl:sticky xl:top-24">
             <div className="flex items-center gap-2.5">
               <span className="flex size-8 items-center justify-center rounded-xl bg-primary text-primary-foreground">
                 <SlidersHorizontalIcon weight="bold" className="size-4" />
@@ -669,7 +673,7 @@ export default function TextToSpeechPage() {
         </div>
 
         {/* Full-Width Generation History */}
-        <section className="bento-card p-6">
+        <section className="bento-card p-5 sm:p-6 min-w-0 overflow-hidden">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2.5">
               <span className="flex size-8 items-center justify-center rounded-xl bg-secondary text-foreground">

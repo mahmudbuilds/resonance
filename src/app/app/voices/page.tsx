@@ -151,12 +151,12 @@ export default function VoicesPage() {
   };
 
   return (
-    <div className="min-h-full px-5 py-6 sm:px-8 sm:py-8 lg:px-10 lg:py-8">
-      <div className="mx-auto max-w-[1280px] space-y-6 animate-editorial-enter">
+    <div className="min-h-full px-4 py-5 sm:px-8 sm:py-8 lg:px-10 lg:py-8">
+      <div className="mx-auto max-w-[1280px] space-y-5 sm:space-y-6 animate-editorial-enter min-w-0">
         {/* Header */}
         <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <h1 className="font-serif font-normal text-3xl sm:text-[2.3rem] tracking-[-0.03em] leading-[1.08] text-foreground">
+          <div className="space-y-1 min-w-0">
+            <h1 className="font-serif font-normal text-[1.95rem] sm:text-[2.3rem] tracking-[-0.03em] leading-[1.08] text-foreground">
               Voice Library
             </h1>
             <p className="text-[13px] text-muted-foreground max-w-xl leading-relaxed">
@@ -165,13 +165,13 @@ export default function VoicesPage() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="grid grid-cols-2 sm:flex items-center gap-2.5 shrink-0 w-full sm:w-auto">
             <Button
               type="button"
               variant="outline"
               onClick={handleSyncVoices}
               disabled={isSyncing}
-              className="rounded-xl bg-card border-border h-10 px-4 text-xs font-medium cursor-pointer"
+              className="rounded-xl bg-card border-border h-10 px-4 text-xs font-medium cursor-pointer justify-center"
             >
               {isSyncing ? (
                 <SpinnerGapIcon className="size-3.5 mr-1.5 animate-spin" />
@@ -183,7 +183,7 @@ export default function VoicesPage() {
 
             <Button
               asChild
-              className="rounded-xl bg-primary text-primary-foreground hover:opacity-90 h-10 px-5 text-xs font-medium shrink-0"
+              className="rounded-xl bg-primary text-primary-foreground hover:opacity-90 h-10 px-5 text-xs font-medium shrink-0 justify-center"
             >
               <Link href="/app/voice-cloning">
                 <PlusIcon weight="bold" className="size-3.5 mr-1.5" />
@@ -197,15 +197,15 @@ export default function VoicesPage() {
         <Tabs
           value={activeTab}
           onValueChange={setActiveTab}
-          className="w-full space-y-5"
+          className="w-full space-y-4 sm:space-y-5"
         >
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <TabsList className="bg-card border border-border p-1 rounded-xl h-11 w-full sm:w-auto">
+          <div className="flex items-center justify-between gap-2.5">
+            <TabsList className="bg-card border border-border p-1 rounded-xl h-10 sm:h-11 flex-1 sm:flex-initial">
               <TabsTrigger
                 value="registry"
-                className="flex-1 sm:flex-initial rounded-lg px-4 h-8 text-xs font-medium data-[state=active]:bg-primary data-[state=active]:text-primary-foreground gap-2 transition-all"
+                className="flex-1 sm:flex-initial rounded-lg px-3 sm:px-4 h-8 text-xs font-medium data-[state=active]:bg-primary data-[state=active]:text-primary-foreground gap-1.5 sm:gap-2 transition-all"
               >
-                <SquaresFourIcon className="size-3.5" />
+                <SquaresFourIcon className="size-3.5 shrink-0" />
                 <span>Profiles</span>
                 {voices && (
                   <span className="font-mono text-[11px] opacity-75">
@@ -215,10 +215,10 @@ export default function VoicesPage() {
               </TabsTrigger>
               <TabsTrigger
                 value="generations"
-                className="flex-1 sm:flex-initial rounded-lg px-4 h-8 text-xs font-medium data-[state=active]:bg-primary data-[state=active]:text-primary-foreground gap-2 transition-all"
+                className="flex-1 sm:flex-initial rounded-lg px-3 sm:px-4 h-8 text-xs font-medium data-[state=active]:bg-primary data-[state=active]:text-primary-foreground gap-1.5 sm:gap-2 transition-all"
               >
-                <ClockCounterClockwiseIcon className="size-3.5" />
-                <span>History logs</span>
+                <ClockCounterClockwiseIcon className="size-3.5 shrink-0" />
+                <span>History</span>
                 {historyList.length > 0 && (
                   <span className="font-mono text-[11px] opacity-75">
                     {historyList.length}
@@ -228,7 +228,7 @@ export default function VoicesPage() {
             </TabsList>
 
             {activeTab === "registry" && (
-              <div className="inline-flex items-center gap-1 bg-card border border-border p-1 rounded-xl self-end sm:self-auto">
+              <div className="inline-flex items-center gap-1 bg-card border border-border p-1 rounded-xl shrink-0">
                 <button
                   type="button"
                   aria-label="List view"
@@ -259,9 +259,9 @@ export default function VoicesPage() {
 
           {/* Filter Bar */}
           {activeTab === "registry" && (
-            <div className="bento-card p-3.5 sm:p-4">
-              <div className="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center">
-                <div className="relative flex-1">
+            <div className="bento-card p-3 sm:p-4">
+              <div className="flex flex-col lg:flex-row gap-2.5 sm:gap-3 items-stretch lg:items-center">
+                <div className="relative flex-1 min-w-0">
                   <MagnifyingGlassIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
                   <Input
                     placeholder="Search voices, tags, or descriptions..."
@@ -271,7 +271,7 @@ export default function VoicesPage() {
                   />
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 shrink-0">
+                <div className="grid grid-cols-2 gap-2.5 shrink-0">
                   <Select
                     value={selectedLocale}
                     onValueChange={setSelectedLocale}
@@ -399,7 +399,7 @@ export default function VoicesPage() {
             ) : viewMode === "list" ? (
               <div
                 key="list-view"
-                className="bento-card p-5 sm:p-6 animate-panel-swap"
+                className="bento-card p-3.5 sm:p-6 animate-panel-swap min-w-0 overflow-hidden"
               >
                 <div className="hidden md:grid grid-cols-12 gap-4 px-4 pb-3 text-[11.5px] font-medium text-muted-foreground border-b border-border/70 mb-2.5">
                   <div className="col-span-4">Voice</div>
@@ -418,50 +418,61 @@ export default function VoicesPage() {
                     return (
                       <div
                         key={voice._id}
-                        className="bento-row px-4 py-3 grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-4 items-center group"
+                        className="bento-row px-3.5 py-3 md:px-4 grid grid-cols-12 gap-x-3 gap-y-2 md:gap-4 items-center group"
                       >
-                        <div className="md:col-span-4 flex items-center gap-3 min-w-0">
+                        <div className="col-span-9 md:col-span-4 flex items-center gap-3 min-w-0">
                           <div className="size-9 rounded-xl bg-card border border-border flex items-center justify-center text-xs font-semibold text-foreground shrink-0 group-hover:bg-primary group-hover:text-primary-foreground group-hover:border-primary transition-colors">
                             {voiceName[0]}
                           </div>
-                          <div className="flex items-center gap-2 min-w-0">
-                            <span className="text-[13.5px] font-medium text-foreground truncate">
-                              {voiceName}
-                            </span>
-                            <span
-                              className={`text-[10px] font-medium px-2 py-0.5 rounded-md shrink-0 ${
-                                isCloned
-                                  ? "bg-primary text-primary-foreground"
-                                  : "bg-card border border-border text-muted-foreground"
-                              }`}
-                            >
-                              {isCloned ? "Cloned" : "Public"}
-                            </span>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className="text-[13.5px] font-medium text-foreground truncate">
+                                {voiceName}
+                              </span>
+                              <span
+                                className={`text-[10px] font-medium px-2 py-0.5 rounded-md shrink-0 ${
+                                  isCloned
+                                    ? "bg-primary text-primary-foreground"
+                                    : "bg-card border border-border text-muted-foreground"
+                                }`}
+                              >
+                                {isCloned ? "Cloned" : "Public"}
+                              </span>
+                            </div>
+                            <div className="flex md:hidden items-center gap-2 text-[11px] text-muted-foreground mt-0.5 truncate">
+                              <span className="font-mono text-[var(--sky-accent)] shrink-0">
+                                {voice.langCode ?? "N/A"}
+                              </span>
+                              <span className="opacity-40">·</span>
+                              <span className="tabular-nums shrink-0">
+                                {plays} plays
+                              </span>
+                            </div>
                           </div>
                         </div>
 
-                        <div className="md:col-span-2 font-mono text-xs text-[var(--sky-accent)]">
+                        <div className="hidden md:block md:col-span-2 font-mono text-xs text-[var(--sky-accent)]">
                           {voice.langCode ?? "N/A"}
                         </div>
 
-                        <div className="md:col-span-3 text-xs text-muted-foreground line-clamp-1">
+                        <div className="hidden md:block md:col-span-3 text-xs text-muted-foreground line-clamp-1">
                           {description ?? (
                             <span className="italic">{NO_DESCRIPTION}</span>
                           )}
                         </div>
 
-                        <div className="md:col-span-1 md:text-right font-mono text-xs tabular-nums text-muted-foreground">
+                        <div className="hidden md:block md:col-span-1 md:text-right font-mono text-xs tabular-nums text-muted-foreground">
                           {plays}
                         </div>
 
-                        <div className="md:col-span-2 flex md:justify-end">
+                        <div className="col-span-3 md:col-span-2 flex justify-end">
                           <button
                             type="button"
                             onClick={() =>
                               voice.inworldVoiceId &&
                               handleUseVoice(voice.inworldVoiceId)
                             }
-                            className="rounded-lg bg-card border border-border hover:bg-primary text-foreground hover:text-primary-foreground hover:border-primary text-xs font-medium px-4 h-8 transition-colors cursor-pointer"
+                            className="rounded-lg bg-card border border-border hover:bg-primary text-foreground hover:text-primary-foreground hover:border-primary text-xs font-medium px-3 sm:px-4 h-8 transition-colors cursor-pointer whitespace-nowrap"
                           >
                             Select
                           </button>
@@ -579,7 +590,7 @@ export default function VoicesPage() {
                 </p>
               </div>
             ) : (
-              <div className="bento-card p-5 sm:p-6 space-y-2.5">
+              <div className="bento-card p-4 sm:p-6 space-y-2.5 min-w-0 overflow-hidden">
                 {historyList.map((g) => {
                   const voiceName =
                     voiceNameByInworldId.get(g.inworldVoiceId ?? "") ??
@@ -589,7 +600,7 @@ export default function VoicesPage() {
                   return (
                     <div
                       key={g._id}
-                      className="bento-row p-4 flex flex-col lg:flex-row lg:items-center gap-4"
+                      className="bento-row p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center gap-3.5 sm:gap-4 min-w-0"
                     >
                       <WaveformPlayer
                         url={g.audioUrl}

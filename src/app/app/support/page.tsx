@@ -34,23 +34,23 @@ const FAQS = [
 
 export default function SupportPage() {
   return (
-    <div className="min-h-full px-5 py-6 sm:px-7 sm:py-8 lg:px-8 lg:py-8">
-      <div className="mx-auto max-w-[1280px] space-y-6 animate-editorial-enter">
-        <header className="space-y-1.5">
-          <h1 className="font-serif font-normal text-3xl sm:text-[2.3rem] tracking-[-0.03em] leading-[1.08] text-foreground">
+    <div className="min-h-full px-4 py-5 sm:px-8 sm:py-8 lg:px-10 lg:py-8">
+      <div className="mx-auto max-w-[1280px] space-y-5 sm:space-y-6 animate-editorial-enter min-w-0">
+        <header className="space-y-1.5 min-w-0">
+          <h1 className="font-serif font-normal text-[1.95rem] sm:text-[2.3rem] tracking-[-0.03em] leading-[1.08] text-foreground">
             Help &amp; Support
           </h1>
-          <p className="text-sm text-muted-foreground max-w-xl leading-relaxed">
+          <p className="text-[13px] sm:text-sm text-muted-foreground max-w-xl leading-relaxed">
             Browse answers to common studio questions or email our engineering
             support team.
           </p>
         </header>
 
-        <div className="grid lg:grid-cols-12 gap-5 items-start">
+        <div className="grid lg:grid-cols-12 gap-4 sm:gap-5 items-start">
           {/* FAQ Knowledge Base */}
-          <section className="bento-card lg:col-span-7 p-6 sm:p-7 space-y-5">
+          <section className="bento-card lg:col-span-7 p-5 sm:p-7 space-y-5 min-w-0">
             <div className="flex items-center gap-2.5">
-              <span className="flex size-8 items-center justify-center rounded-xl bg-secondary text-foreground">
+              <span className="flex size-8 items-center justify-center rounded-xl bg-secondary text-foreground shrink-0">
                 <ChatCircleTextIcon weight="regular" className="size-4" />
               </span>
               <h2 className="font-serif font-normal text-xl tracking-[-0.02em] text-foreground">
@@ -77,7 +77,7 @@ export default function SupportPage() {
           </section>
 
           {/* Direct Contact */}
-          <aside className="bento-card lg:col-span-5 p-6 sm:p-7 space-y-5">
+          <aside className="bento-card lg:col-span-5 p-5 sm:p-7 space-y-5 min-w-0">
             <div className="flex items-center gap-2.5">
               <span className="flex size-8 items-center justify-center rounded-xl bg-primary text-primary-foreground">
                 <EnvelopeSimpleIcon weight="fill" className="size-4" />

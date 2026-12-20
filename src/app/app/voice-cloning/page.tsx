@@ -498,12 +498,12 @@ export default function VoiceCloningPage() {
   };
 
   return (
-    <div className="min-h-full px-5 py-6 sm:px-8 sm:py-8 lg:px-10 lg:py-8">
-      <div className="mx-auto max-w-[1280px] space-y-6 animate-editorial-enter">
+    <div className="min-h-full px-4 py-5 sm:px-8 sm:py-8 lg:px-10 lg:py-8">
+      <div className="mx-auto max-w-[1280px] space-y-5 sm:space-y-6 animate-editorial-enter min-w-0">
         {/* Header */}
         <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div className="space-y-1">
-            <h1 className="font-serif font-normal text-3xl sm:text-[2.3rem] tracking-[-0.03em] leading-[1.08] text-foreground">
+          <div className="space-y-1 min-w-0">
+            <h1 className="font-serif font-normal text-[1.95rem] sm:text-[2.3rem] tracking-[-0.03em] leading-[1.08] text-foreground">
               Voice Cloning
             </h1>
             <p className="text-[13px] text-muted-foreground max-w-xl leading-relaxed">
@@ -513,7 +513,7 @@ export default function VoiceCloningPage() {
           </div>
 
           {capacity && capacity.maxCustomVoices !== null && (
-            <div className="inline-flex items-center gap-2 rounded-xl bg-card border border-border px-4 py-2 text-xs text-muted-foreground shrink-0">
+            <div className="inline-flex items-center gap-2 rounded-xl bg-card border border-border px-3.5 py-2 text-xs text-muted-foreground w-fit shrink-0">
               <span>Custom voice slots</span>
               <span className="font-mono font-semibold text-foreground tabular-nums">
                 {capacity.usedCustomVoices} / {capacity.maxCustomVoices}
@@ -522,11 +522,11 @@ export default function VoiceCloningPage() {
           )}
         </header>
 
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-5 items-start">
           {/* Left 7 Cols: Voice Details + Audio Capture */}
-          <div className="xl:col-span-7 space-y-5">
+          <div className="xl:col-span-7 space-y-4 sm:space-y-5 min-w-0">
             {/* Voice Details Card */}
-            <section className="bento-card p-6 space-y-5">
+            <section className="bento-card p-5 sm:p-6 space-y-5 min-w-0">
               <div className="flex items-center gap-2.5">
                 <span className="flex size-8 items-center justify-center rounded-xl bg-secondary text-foreground">
                   <UserIcon weight="bold" className="size-4" />
@@ -634,7 +634,7 @@ export default function VoiceCloningPage() {
             </section>
 
             {/* Audio Sample Capture Card */}
-            <section className="bento-card p-6 space-y-5">
+            <section className="bento-card p-5 sm:p-6 space-y-5 min-w-0 overflow-hidden">
               <div className="flex items-center gap-2.5">
                 <span className="flex size-8 items-center justify-center rounded-xl bg-primary text-primary-foreground">
                   <MicrophoneIcon weight="fill" className="size-4" />
@@ -898,8 +898,8 @@ export default function VoiceCloningPage() {
           </div>
 
           {/* Right 5 Cols: Cloned Voices + Recording Guidelines */}
-          <aside className="xl:col-span-5 space-y-5">
-            <section className="bento-card p-6 space-y-4">
+          <aside className="xl:col-span-5 space-y-4 sm:space-y-5 min-w-0">
+            <section className="bento-card p-5 sm:p-6 space-y-4 min-w-0">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
                   <span className="flex size-8 items-center justify-center rounded-xl bg-secondary text-foreground">
@@ -1009,7 +1009,7 @@ export default function VoiceCloningPage() {
               )}
             </section>
 
-            <section className="bento-card p-6 space-y-4">
+            <section className="bento-card p-5 sm:p-6 space-y-4 min-w-0">
               <div className="flex items-center gap-2.5">
                 <span className="flex size-8 items-center justify-center rounded-xl bg-secondary text-foreground">
                   <LightbulbIcon weight="bold" className="size-4" />

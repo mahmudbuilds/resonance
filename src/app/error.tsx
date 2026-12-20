@@ -28,7 +28,7 @@ export default function GlobalError({
             alt="Resonance"
             width={32}
             height={32}
-            className="size-8 object-contain dark:invert-0 invert"
+            className="size-8 object-contain dark:invert"
           />
           <span className="text-base font-semibold tracking-tight text-foreground">
             Resonance

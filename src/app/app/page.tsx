@@ -34,6 +34,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { formatCompactNumber } from "@/lib/utils";
 import { api } from "../../../convex/_generated/api";
 import type { Doc } from "../../../convex/_generated/dataModel";
 
@@ -53,9 +54,7 @@ const MONTHS = [
 ];
 
 function formatCompact(n: number): string {
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
-  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
-  return n.toLocaleString();
+  return formatCompactNumber(n);
 }
 
 interface ChartDatum {
@@ -170,36 +169,36 @@ export default function DashboardOverviewPage() {
   };
 
   return (
-    <div className="min-h-full px-5 py-6 sm:px-8 sm:py-8 lg:px-10 lg:py-8">
-      <div className="mx-auto max-w-[1280px] space-y-6 animate-editorial-enter">
+    <div className="min-h-full px-4 py-5 sm:px-8 sm:py-8 lg:px-10 lg:py-8">
+      <div className="mx-auto max-w-[1280px] space-y-5 sm:space-y-6 animate-editorial-enter min-w-0">
         {/* Editorial Greeting Header */}
-        <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-2">
-          <div className="space-y-1.5">
+        <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-1">
+          <div className="space-y-1.5 min-w-0">
             {!isLoaded ? (
               <Skeleton className="h-10 w-64 rounded-xl" />
             ) : (
-              <h1 className="font-serif font-normal text-3xl sm:text-[2.45rem] tracking-[-0.03em] leading-[1.08] text-foreground">
+              <h1 className="font-serif font-normal text-[1.95rem] sm:text-[2.45rem] tracking-[-0.03em] leading-[1.08] text-foreground break-words">
                 Welcome back, {firstName}.
               </h1>
             )}
-            <p className="text-sm text-muted-foreground">
+            <p className="text-[13px] sm:text-sm text-muted-foreground leading-relaxed max-w-lg">
               Manage scripts, audition speakers, and monitor your voice studio.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="grid grid-cols-2 sm:flex items-center gap-2.5 shrink-0 w-full sm:w-auto">
             <Link
               href="/app/voice-cloning"
-              className="inline-flex h-10 items-center gap-2 rounded-xl bg-card border border-border px-4 text-sm font-medium text-foreground hover:bg-secondary transition-colors whitespace-nowrap"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-card border border-border px-4 text-sm font-medium text-foreground hover:bg-secondary transition-colors whitespace-nowrap"
             >
-              <MicrophoneStageIcon className="size-4 text-muted-foreground" />
+              <MicrophoneStageIcon className="size-4 text-muted-foreground shrink-0" />
               Clone voice
             </Link>
             <Link
               href="/app/text-to-speech"
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground hover:opacity-90 active:scale-[0.98] transition-[opacity,transform] whitespace-nowrap shadow-xs"
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground hover:opacity-90 active:scale-[0.98] transition-[opacity,transform] whitespace-nowrap shadow-xs"
             >
-              <PlusIcon weight="bold" className="size-3.5" />
+              <PlusIcon weight="bold" className="size-3.5 shrink-0" />
               New speech
             </Link>
           </div>
@@ -208,68 +207,86 @@ export default function DashboardOverviewPage() {
         {/* ZONE 1: Airy Editorial Metrics Row */}
         <section
           aria-label="Studio Snapshot"
-          className="grid grid-cols-1 lg:grid-cols-12 gap-5"
+          className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5"
         >
-          {/* Left: Clean Spacious Counters (inspired by the Frames card in reference) */}
-          <div className="bento-card lg:col-span-7 p-6 sm:p-7 flex flex-col justify-between gap-6">
+          {/* Left: Clean Spacious Counters */}
+          <div className="bento-card lg:col-span-7 p-5 sm:p-7 flex flex-col justify-between gap-5 sm:gap-6 min-w-0 overflow-hidden">
             <div className="flex items-center justify-between gap-3">
               <span className="text-xs font-medium text-muted-foreground">
                 Workspace snapshot
               </span>
-              <span className="font-mono text-xs text-muted-foreground tabular-nums">
+              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground tabular-nums">
+                <span className="size-1.5 rounded-full bg-emerald-500" />
                 Live
               </span>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 sm:gap-4">
-              <Link href="/app/text-to-speech" className="group space-y-1">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+              <Link
+                href="/app/text-to-speech"
+                className="group bento-row p-3.5 sm:p-0 sm:bg-transparent sm:border-transparent sm:hover:bg-transparent sm:hover:border-transparent space-y-1 min-w-0 overflow-hidden"
+              >
                 {numberOfUserGenerations === undefined ? (
-                  <Skeleton className="h-9 w-16 rounded-lg" />
+                  <Skeleton className="h-8 w-14 rounded-lg" />
                 ) : (
-                  <div className="text-[2rem] font-normal tracking-[-0.03em] leading-none tabular-nums text-foreground group-hover:text-[var(--sky-accent)] transition-colors">
+                  <div className="text-[1.7rem] sm:text-[2rem] font-normal tracking-[-0.03em] leading-none tabular-nums text-foreground group-hover:text-[var(--sky-accent)] transition-colors truncate">
                     {formatCompact(numberOfUserGenerations)}
                   </div>
                 )}
-                <div className="text-xs text-muted-foreground pt-1">
+                <div className="text-xs text-muted-foreground pt-1 truncate">
                   generations
                 </div>
               </Link>
 
-              <Link href="/app/voices" className="group space-y-1">
+              <Link
+                href="/app/voices"
+                className="group bento-row p-3.5 sm:p-0 sm:bg-transparent sm:border-transparent sm:hover:bg-transparent sm:hover:border-transparent space-y-1 min-w-0 overflow-hidden"
+              >
                 {numberOfUserVoices === undefined ? (
-                  <Skeleton className="h-9 w-14 rounded-lg" />
+                  <Skeleton className="h-8 w-14 rounded-lg" />
                 ) : (
-                  <div className="text-[2rem] font-normal tracking-[-0.03em] leading-none tabular-nums text-[#4f694b] dark:text-[#a8cca2] group-hover:opacity-80 transition-opacity">
+                  <div className="text-[1.7rem] sm:text-[2rem] font-normal tracking-[-0.03em] leading-none tabular-nums text-[#4f694b] dark:text-[#a8cca2] group-hover:opacity-80 transition-opacity truncate">
                     {formatCompact(numberOfUserVoices)}
                   </div>
                 )}
-                <div className="text-xs text-muted-foreground pt-1">
+                <div className="text-xs text-muted-foreground pt-1 truncate">
                   saved voices
                 </div>
               </Link>
 
-              <Link href="/app/voice-cloning" className="group space-y-1">
+              <Link
+                href="/app/voice-cloning"
+                className="group bento-row p-3.5 sm:p-0 sm:bg-transparent sm:border-transparent sm:hover:bg-transparent sm:hover:border-transparent space-y-1 min-w-0 overflow-hidden"
+              >
                 {clonedVoices === undefined ? (
-                  <Skeleton className="h-9 w-14 rounded-lg" />
+                  <Skeleton className="h-8 w-12 rounded-lg" />
                 ) : (
-                  <div className="text-[2rem] font-normal tracking-[-0.03em] leading-none tabular-nums text-[#8e5347] dark:text-[#d9a499] group-hover:opacity-80 transition-opacity">
+                  <div className="text-[1.7rem] sm:text-[2rem] font-normal tracking-[-0.03em] leading-none tabular-nums text-[#8e5347] dark:text-[#d9a499] group-hover:opacity-80 transition-opacity truncate">
                     {formatCompact(clonedVoices.length)}
                   </div>
                 )}
-                <div className="text-xs text-muted-foreground pt-1">
+                <div className="text-xs text-muted-foreground pt-1 truncate">
                   cloned profiles
                 </div>
               </Link>
 
-              <Link href="/app/settings" className="group space-y-1">
+              <Link
+                href="/app/settings"
+                title={
+                  currentUser
+                    ? `${(currentUser.credits ?? 0).toLocaleString()} credits remaining`
+                    : undefined
+                }
+                className="group bento-row p-3.5 sm:p-0 sm:bg-transparent sm:border-transparent sm:hover:bg-transparent sm:hover:border-transparent space-y-1 min-w-0 overflow-hidden"
+              >
                 {currentUser === undefined ? (
-                  <Skeleton className="h-9 w-20 rounded-lg" />
+                  <Skeleton className="h-8 w-16 rounded-lg" />
                 ) : (
-                  <div className="text-[2rem] font-normal tracking-[-0.03em] leading-none tabular-nums text-foreground/85 group-hover:text-[var(--sky-accent)] transition-colors">
+                  <div className="text-[1.7rem] sm:text-[2rem] font-normal tracking-[-0.03em] leading-none tabular-nums text-foreground/90 group-hover:text-[var(--sky-accent)] transition-colors truncate">
                     {formatCompact(currentUser?.credits ?? 0)}
                   </div>
                 )}
-                <div className="text-xs text-muted-foreground pt-1">
+                <div className="text-xs text-muted-foreground pt-1 truncate">
                   credits left
                 </div>
               </Link>
@@ -277,41 +294,41 @@ export default function DashboardOverviewPage() {
           </div>
 
           {/* Right: Quick Engine & Capabilities Summary */}
-          <div className="bento-card lg:col-span-5 p-6 sm:p-7 flex flex-col justify-between gap-6">
+          <div className="bento-card lg:col-span-5 p-5 sm:p-7 flex flex-col justify-between gap-5 sm:gap-6 min-w-0 overflow-hidden">
             <div className="flex items-center justify-between gap-3">
               <span className="text-xs font-medium text-muted-foreground">
                 Active engine
               </span>
               <Link
                 href="/app/text-to-speech"
-                className="font-mono text-xs text-[var(--sky-accent)] hover:opacity-80 transition-opacity"
+                className="font-mono text-xs text-[var(--sky-accent)] hover:opacity-80 transition-opacity truncate"
               >
                 inworld-tts-2
               </Link>
             </div>
 
-            <div className="grid grid-cols-3 gap-4 divide-x divide-border/70">
-              <div className="space-y-1">
-                <div className="text-2xl sm:text-[1.75rem] font-normal tracking-[-0.03em] tabular-nums text-foreground leading-none">
+            <div className="grid grid-cols-3 divide-x divide-border/70">
+              <div className="pr-3 sm:pr-4 space-y-1 min-w-0">
+                <div className="text-[1.55rem] sm:text-[1.75rem] font-normal tracking-[-0.03em] tabular-nums text-foreground leading-none">
                   2
                 </div>
-                <div className="text-xs text-muted-foreground pt-1">
+                <div className="text-[11px] sm:text-xs text-muted-foreground pt-1 truncate">
                   TTS-2 models
                 </div>
               </div>
-              <div className="pl-4 space-y-1">
-                <div className="text-2xl sm:text-[1.75rem] font-normal tracking-[-0.03em] tabular-nums text-foreground leading-none">
+              <div className="px-3 sm:px-4 space-y-1 min-w-0">
+                <div className="text-[1.55rem] sm:text-[1.75rem] font-normal tracking-[-0.03em] tabular-nums text-foreground leading-none">
                   200+
                 </div>
-                <div className="text-xs text-muted-foreground pt-1">
+                <div className="text-[11px] sm:text-xs text-muted-foreground pt-1 truncate">
                   locales
                 </div>
               </div>
-              <div className="pl-4 space-y-1">
-                <div className="text-2xl sm:text-[1.75rem] font-normal tracking-[-0.03em] tabular-nums text-foreground leading-none">
+              <div className="pl-3 sm:pl-4 space-y-1 min-w-0">
+                <div className="text-[1.55rem] sm:text-[1.75rem] font-normal tracking-[-0.03em] tabular-nums text-foreground leading-none">
                   48k
                 </div>
-                <div className="text-xs text-muted-foreground pt-1">
+                <div className="text-[11px] sm:text-xs text-muted-foreground pt-1 truncate">
                   Hz output
                 </div>
               </div>
@@ -320,12 +337,12 @@ export default function DashboardOverviewPage() {
         </section>
 
         {/* ZONE 2: Activity Chart + Session Cards */}
-        <section className="grid grid-cols-1 xl:grid-cols-12 gap-5">
+        <section className="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-5">
           {/* Monthly Activity Chart */}
-          <div className="bento-card xl:col-span-7 p-6 sm:p-7 flex flex-col justify-between">
-            <div className="flex flex-wrap items-start justify-between gap-3 mb-6">
-              <div>
-                <h2 className="font-serif font-normal text-[1.4rem] tracking-[-0.02em] text-foreground leading-tight">
+          <div className="bento-card xl:col-span-7 p-5 sm:p-7 flex flex-col justify-between min-w-0 overflow-hidden">
+            <div className="flex flex-wrap items-start justify-between gap-3 mb-5 sm:mb-6">
+              <div className="min-w-0">
+                <h2 className="font-serif font-normal text-[1.35rem] sm:text-[1.4rem] tracking-[-0.02em] text-foreground leading-tight">
                   Studio activity
                 </h2>
                 <p className="text-xs text-muted-foreground mt-1">
@@ -333,24 +350,24 @@ export default function DashboardOverviewPage() {
                 </p>
               </div>
 
-              <div className="flex items-center gap-4 text-xs text-muted-foreground">
+              <div className="flex items-center gap-4 text-xs text-muted-foreground shrink-0">
                 <span className="inline-flex items-center gap-1.5">
                   <span className="size-2 rounded-sm bg-primary" />
                   Renders
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="size-2 rounded-sm bg-[#a5c3d9] dark:bg-[#496d88]" />
+                  <span className="size-2 rounded-sm bg-[var(--sky-accent)]/60" />
                   Volume
                 </span>
               </div>
             </div>
 
-            <div className="relative h-[230px] w-full">
+            <div className="relative h-[220px] sm:h-[230px] w-full min-w-0">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={chartData}
-                  margin={{ top: 10, right: 4, left: -24, bottom: 0 }}
-                  barGap={4}
+                  margin={{ top: 8, right: 6, left: -12, bottom: 0 }}
+                  barGap={3}
                 >
                   <CartesianGrid
                     vertical={false}
@@ -361,14 +378,17 @@ export default function DashboardOverviewPage() {
                     dataKey="month"
                     axisLine={false}
                     tickLine={false}
-                    tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
+                    tick={{ fill: "var(--muted-foreground)", fontSize: 10.5 }}
+                    interval="preserveStartEnd"
+                    minTickGap={10}
                     dy={6}
                   />
                   <YAxis
                     axisLine={false}
                     tickLine={false}
                     allowDecimals={false}
-                    tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
+                    width={36}
+                    tick={{ fill: "var(--muted-foreground)", fontSize: 10.5 }}
                   />
                   <Tooltip
                     cursor={{ fill: "var(--studio-row)", radius: 10 }}
@@ -377,21 +397,21 @@ export default function DashboardOverviewPage() {
                   <Bar
                     dataKey="generations"
                     fill="var(--primary)"
-                    radius={[6, 6, 6, 6]}
-                    barSize={8}
+                    radius={[5, 5, 5, 5]}
+                    barSize={7}
                   />
                   <Bar
                     dataKey="charsUnits"
                     fill="var(--sky-accent)"
-                    fillOpacity={0.38}
-                    radius={[6, 6, 6, 6]}
-                    barSize={8}
+                    fillOpacity={0.42}
+                    radius={[5, 5, 5, 5]}
+                    barSize={7}
                   />
                 </BarChart>
               </ResponsiveContainer>
 
               {userGenerations !== undefined && !hasChartActivity && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center bg-card/82 backdrop-blur-[2px] rounded-2xl text-center px-4">
+                <div className="absolute inset-0 flex flex-col items-center justify-center bg-card/85 backdrop-blur-[2px] rounded-2xl text-center px-4">
                   <p className="font-serif text-lg font-normal text-foreground">
                     No renders logged yet
                   </p>
@@ -411,10 +431,10 @@ export default function DashboardOverviewPage() {
             </div>
           </div>
 
-          {/* Right: Recent Renders / Quick Launch (Message-card aesthetic from reference) */}
-          <div className="bento-card xl:col-span-5 p-6 sm:p-7 flex flex-col">
-            <div className="flex items-center justify-between mb-5">
-              <h2 className="font-serif font-normal text-[1.4rem] tracking-[-0.02em] text-foreground leading-tight">
+          {/* Right: Recent Renders / Quick Launch */}
+          <div className="bento-card xl:col-span-5 p-5 sm:p-7 flex flex-col min-w-0 overflow-hidden">
+            <div className="flex items-center justify-between mb-4 sm:mb-5">
+              <h2 className="font-serif font-normal text-[1.35rem] sm:text-[1.4rem] tracking-[-0.02em] text-foreground leading-tight">
                 {recentGenerations.length > 0
                   ? "Recent renders"
                   : "Quick launch"}
@@ -436,7 +456,7 @@ export default function DashboardOverviewPage() {
                     className="rounded-2xl bg-secondary/60 p-4 flex items-center gap-3.5"
                   >
                     <Skeleton className="size-9 rounded-xl shrink-0" />
-                    <div className="flex-1 space-y-1.5">
+                    <div className="flex-1 space-y-1.5 min-w-0">
                       <Skeleton className="h-3.5 w-32 rounded-full" />
                       <Skeleton className="h-3 w-24 rounded-full" />
                     </div>
@@ -444,27 +464,27 @@ export default function DashboardOverviewPage() {
                 ))}
               </div>
             ) : recentGenerations.length > 0 ? (
-              <div className="space-y-3 flex-1 flex flex-col justify-center">
+              <div className="space-y-2.5 flex-1 flex flex-col justify-center">
                 {recentGenerations.map((gen) => (
                   <Link
                     key={gen._id}
                     href="/app/text-to-speech"
-                    className="bento-row p-3.5 flex flex-col gap-2 group"
+                    className="bento-row p-3.5 flex flex-col gap-2 group min-w-0"
                   >
                     <div className="flex items-center justify-between gap-2 text-xs">
                       <div className="flex items-center gap-2 min-w-0">
                         <span className="font-medium text-[var(--sky-accent)] truncate">
                           @{gen.inworldVoiceId}
                         </span>
-                        <span className="text-muted-foreground tabular-nums shrink-0">
+                        <span className="text-muted-foreground tabular-nums shrink-0 text-[11px]">
                           {format(new Date(gen._creationTime), "MMM dd, HH:mm")}
                         </span>
                       </div>
-                      <span className="shrink-0 rounded-lg bg-card border border-border px-2 py-0.5 font-mono text-[10.5px] font-medium text-muted-foreground group-hover:text-foreground">
+                      <span className="shrink-0 rounded-lg bg-card border border-border px-2 py-0.5 font-mono text-[10px] font-medium text-muted-foreground group-hover:text-foreground">
                         {gen.format?.toUpperCase() || "MP3"}
                       </span>
                     </div>
-                    <p className="text-[13px] text-foreground/90 leading-snug line-clamp-2">
+                    <p className="text-[13px] text-foreground/90 leading-snug line-clamp-2 break-words">
                       {gen.prompt || "Untitled audio clip"}
                     </p>
                   </Link>
@@ -498,7 +518,7 @@ export default function DashboardOverviewPage() {
                   <Link
                     key={item.href}
                     href={item.href}
-                    className="bento-row p-3.5 flex items-center justify-between gap-3 group"
+                    className="bento-row p-3.5 flex items-center justify-between gap-3 group min-w-0"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-card border border-border text-foreground group-hover:bg-primary group-hover:text-primary-foreground group-hover:border-primary transition-colors">
@@ -525,10 +545,10 @@ export default function DashboardOverviewPage() {
         </section>
 
         {/* ZONE 3: Featured Voices Directory */}
-        <section className="bento-card p-6 sm:p-7">
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
-            <div>
-              <h2 className="font-serif font-normal text-[1.4rem] tracking-[-0.02em] text-foreground leading-tight">
+        <section className="bento-card p-5 sm:p-7 min-w-0 overflow-hidden">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+            <div className="min-w-0">
+              <h2 className="font-serif font-normal text-[1.35rem] sm:text-[1.4rem] tracking-[-0.02em] text-foreground leading-tight">
                 Featured voices
               </h2>
               <p className="text-xs text-muted-foreground mt-1">
@@ -536,9 +556,9 @@ export default function DashboardOverviewPage() {
               </p>
             </div>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2 shrink-0">
               <Select value={localeFilter} onValueChange={setLocaleFilter}>
-                <SelectTrigger className="h-9 w-[138px] rounded-xl border-border bg-secondary/50 px-3.5 text-xs font-medium text-foreground shadow-none">
+                <SelectTrigger className="h-9 flex-1 sm:flex-initial sm:w-[138px] rounded-xl border-border bg-secondary/50 px-3.5 text-xs font-medium text-foreground shadow-none">
                   <SelectValue placeholder="Locale" />
                 </SelectTrigger>
                 <SelectContent className="rounded-xl">
@@ -581,7 +601,7 @@ export default function DashboardOverviewPage() {
                     <Skeleton className="h-4 w-32 rounded-full" />
                   </div>
                   <Skeleton className="h-4 w-16 rounded-full" />
-                  <Skeleton className="h-6 w-20 rounded-full" />
+                  <Skeleton className="h-6 w-20 rounded-full hidden sm:block" />
                 </div>
               ))}
             </div>
@@ -598,36 +618,53 @@ export default function DashboardOverviewPage() {
                   onClick={() =>
                     voice.inworldVoiceId && handleUseVoice(voice.inworldVoiceId)
                   }
-                  className="bento-row w-full text-left px-4 py-3 grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-4 items-center group cursor-pointer"
+                  className="bento-row w-full text-left px-3.5 py-3 md:px-4 grid grid-cols-12 gap-x-3 gap-y-1.5 md:gap-4 items-center group cursor-pointer"
                 >
-                  <div className="md:col-span-4 flex items-center gap-3 min-w-0">
+                  <div className="col-span-10 md:col-span-4 flex items-center gap-3 min-w-0">
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-card border border-border text-foreground group-hover:bg-primary group-hover:text-primary-foreground group-hover:border-primary transition-colors">
                       <PlayIcon weight="fill" className="size-3.5 ml-0.5" />
                     </span>
-                    <span className="text-[13.5px] font-medium text-foreground truncate">
-                      {voice.displayName}
-                    </span>
+                    <div className="min-w-0 flex-1">
+                      <span className="block text-[13.5px] font-medium text-foreground truncate">
+                        {voice.displayName}
+                      </span>
+                      <div className="flex md:hidden items-center gap-2 text-[11px] text-muted-foreground mt-0.5 truncate">
+                        <span className="font-mono text-[var(--sky-accent)] shrink-0">
+                          {voice.langCode || "EN-US"}
+                        </span>
+                        <span className="opacity-40">·</span>
+                        <span className="tabular-nums shrink-0">
+                          {(voice.playCount || 0).toLocaleString()} plays
+                        </span>
+                        {voice.tags?.length ? (
+                          <>
+                            <span className="opacity-40">·</span>
+                            <span className="truncate">{voice.tags[0]}</span>
+                          </>
+                        ) : null}
+                      </div>
+                    </div>
                   </div>
 
-                  <div className="md:col-span-2 flex items-center">
+                  <div className="hidden md:flex md:col-span-2 items-center">
                     <span className="font-mono text-xs text-[var(--sky-accent)]">
                       {voice.langCode || "EN-US"}
                     </span>
                   </div>
 
-                  <div className="md:col-span-3 text-xs text-muted-foreground truncate">
+                  <div className="hidden md:block md:col-span-3 text-xs text-muted-foreground truncate">
                     {voice.tags?.length
                       ? voice.tags.slice(0, 3).join(", ")
                       : "General narration"}
                   </div>
 
-                  <div className="md:col-span-2">
+                  <div className="hidden md:block md:col-span-2">
                     <span className="inline-flex items-center rounded-lg bg-card border border-border/80 px-2.5 py-1 text-[11px] font-medium tabular-nums text-muted-foreground">
                       {(voice.playCount || 0).toLocaleString()} plays
                     </span>
                   </div>
 
-                  <div className="md:col-span-1 flex md:justify-end">
+                  <div className="col-span-2 md:col-span-1 flex justify-end">
                     <span className="inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground group-hover:bg-card group-hover:text-foreground transition-colors">
                       <ArrowUpRightIcon weight="bold" className="size-3.5" />
                     </span>

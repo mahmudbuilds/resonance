@@ -212,7 +212,8 @@ export default function LandingPage() {
                     </h3>
                     <p className="text-sm text-muted-foreground leading-relaxed">
                       Capture 5 to 15 seconds directly in your browser or upload
-                      clean WAV and MP3 samples to build a private voice profile.
+                      clean WAV and MP3 samples to build a private voice
+                      profile.
                     </p>
                   </div>
                   <span className="size-10 rounded-xl bg-secondary text-foreground group-hover:bg-primary group-hover:text-primary-foreground flex items-center justify-center shrink-0 transition-colors">
@@ -462,9 +463,9 @@ export default function LandingPage() {
               <Image
                 src="/logo.png"
                 alt="Resonance"
-                width={13}
-                height={13}
-                className="size-[13px] object-contain dark:invert"
+                width={15}
+                height={15}
+                className="size-[15px] object-contain invert dark:invert-0"
               />
             </span>
             <span className="text-sm font-semibold tracking-[-0.02em] text-foreground">

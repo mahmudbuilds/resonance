@@ -245,9 +245,9 @@ export function HeroAudioAudition() {
             <Image
               src="/logo.png"
               alt="Resonance"
-              width={16}
-              height={16}
-              className="size-4 object-contain dark:invert"
+              width={18}
+              height={18}
+              className="size-[18px] object-contain invert dark:invert-0"
             />
           </span>
           <div className="leading-tight text-left">
