@@ -15,8 +15,8 @@ import {
   WaveformIcon,
 } from "@phosphor-icons/react";
 import { useAction, useMutation, useQuery } from "convex/react";
-import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import WaveSurfer from "wavesurfer.js";
 import RecordPlugin from "wavesurfer.js/dist/plugins/record.esm.js";
@@ -42,10 +42,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { api } from "../../../../convex/_generated/api";
 import type { Id } from "../../../../convex/_generated/dataModel";
+
+const MAX_UPLOAD_BYTES = 12 * 1024 * 1024; // Official Inworld 12MB instant clone limit
 
 const LANG_CODES = [
   "EN_US",
@@ -87,36 +90,36 @@ const LANG_LABELS: Record<string, string> = {
 
 const RECORDING_SENTENCES = [
   "Custom (read your own text)",
-  "Are you ready to save big? Get set for the sale of the century! Deals and discounts like never before! You won't want to miss this.",
-  "Every challenge we face is an opportunity in disguise. Wouldn't you agree? So cheer up! It'll all be okay.",
-  "How have you been? It's been way too long since we last caught up. By the way, I heard about your recent promotion. Congratulations! I'm so excited for you!",
-  "The quick brown fox jumps over the lazy dog, a classic sentence that contains every letter of the English alphabet.",
-  "We are thrilled to announce our latest product update, which brings a host of new features designed to make your workflow faster and more efficient.",
+  "Every challenge we face is an opportunity in disguise. Wouldn't you agree? So stay curious and keep moving forward.",
+  "How have you been? It's been way too long since we last caught up. I heard about your recent launch, congratulations!",
+  "The quick brown fox jumps over the lazy dog, a classic sentence covering every letter of the English alphabet.",
+  "We are glad to share our latest studio release, designed to make narration faster, calmer, and more expressive.",
 ];
 
 function isAbortError(error: unknown): boolean {
   if (!error) return false;
-
   if (typeof error === "string") {
     const lower = error.toLowerCase();
     return lower.includes("abort") || lower.includes("aborted");
   }
-
   if (typeof error === "object") {
     const err = error as { name?: unknown; message?: unknown };
     const name = typeof err.name === "string" ? err.name : "";
     const message = typeof err.message === "string" ? err.message : "";
-
     return (
       name === "AbortError" ||
       name.toLowerCase().includes("abort") ||
       message.toLowerCase().includes("abort") ||
-      message.toLowerCase().includes("aborted") ||
       message.toLowerCase().includes("signal is aborted")
     );
   }
-
   return false;
+}
+
+function getErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof Error && error.message) return error.message;
+  if (typeof error === "string" && error.trim()) return error;
+  return fallback;
 }
 
 function formatTime(seconds: number) {
@@ -127,39 +130,68 @@ function formatTime(seconds: number) {
 
 export default function VoiceCloningPage() {
   const trigger = useHaptics();
+  const router = useRouter();
   const cloneVoice = useAction(api.cloneVoice.cloneVoice);
+  const getCapacity = useAction(
+    api.inworldGenerateSpeech.getCustomVoiceCapacity,
+  );
   const clonedVoices = useQuery(api.voice.listClonedVoices);
   const deleteClonedVoice = useMutation(api.voice.deleteClonedVoice);
 
+  const [capacity, setCapacity] = useState<{
+    usedCustomVoices: number;
+    maxCustomVoices: number | null;
+  } | null>(null);
+
+  const refreshCapacity = useCallback(async () => {
+    try {
+      const res = await getCapacity({});
+      setCapacity(res);
+    } catch {
+      // Non-blocking capacity hint
+    }
+  }, [getCapacity]);
+
+  useEffect(() => {
+    void refreshCapacity();
+  }, [refreshCapacity]);
+
   const [voiceToDelete, setVoiceToDelete] = useState<{
     id: Id<"voices">;
+    inworldVoiceId?: string;
     name: string;
   } | null>(null);
 
   const handleUseVoice = (inworldVoiceId: string) => {
     if (typeof window !== "undefined") {
       localStorage.setItem("selectedVoice", JSON.stringify(inworldVoiceId));
-      toast.success("Voice ready to use in speech studio");
+      toast.success("Voice loaded into Text to Speech");
       trigger("success");
+      router.push("/app/text-to-speech");
     }
-  };
-
-  const handleDeleteVoice = (voiceId: Id<"voices">, name: string) => {
-    setVoiceToDelete({ id: voiceId, name });
   };
 
   const handleConfirmDelete = async () => {
     if (!voiceToDelete) return;
-    const { id: voiceId, name } = voiceToDelete;
+    const { id: voiceId, inworldVoiceId, name } = voiceToDelete;
     setVoiceToDelete(null);
 
     const toastId = toast.loading(`Deleting "${name}"...`);
     try {
       await deleteClonedVoice({ voiceId });
+      if (typeof window !== "undefined" && inworldVoiceId) {
+        const current = localStorage.getItem("selectedVoice");
+        if (current === JSON.stringify(inworldVoiceId)) {
+          localStorage.removeItem("selectedVoice");
+        }
+      }
+      void refreshCapacity();
       toast.success(`"${name}" deleted`, { id: toastId });
     } catch (error) {
       console.error(error);
-      toast.error("Could not delete voice", { id: toastId });
+      toast.error(getErrorMessage(error, "Could not delete voice"), {
+        id: toastId,
+      });
     }
   };
 
@@ -169,8 +201,9 @@ export default function VoiceCloningPage() {
   const [selectedSentence, setSelectedSentence] = useState(
     RECORDING_SENTENCES[0],
   );
-  const [isProcessing, setIsProcessing] = useState<boolean>(false);
-  const [langCode, setLangCode] = useState<string>("EN_US");
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [langCode, setLangCode] = useState("EN_US");
+  const [removeBackgroundNoise, setRemoveBackgroundNoise] = useState(true);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const wavesurferRef = useRef<WaveSurfer | null>(null);
@@ -178,6 +211,7 @@ export default function VoiceCloningPage() {
     null,
   );
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const prevAudioUrlRef = useRef<string | null>(null);
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -191,6 +225,22 @@ export default function VoiceCloningPage() {
   const voiceNameRef = useRef<HTMLInputElement>(null);
   const tagsRef = useRef<HTMLInputElement>(null);
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
+
+  const updateAudioUrl = useCallback((nextUrl: string | null) => {
+    if (prevAudioUrlRef.current && prevAudioUrlRef.current !== nextUrl) {
+      URL.revokeObjectURL(prevAudioUrlRef.current);
+    }
+    prevAudioUrlRef.current = nextUrl;
+    setAudioUrl(nextUrl);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (prevAudioUrlRef.current) {
+        URL.revokeObjectURL(prevAudioUrlRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     const handleUnhandledRejection = (event: PromiseRejectionEvent) => {
@@ -228,9 +278,9 @@ export default function VoiceCloningPage() {
           container,
           waveColor: isDark
             ? "rgba(255, 255, 255, 0.24)"
-            : "rgba(13, 13, 15, 0.22)",
-          progressColor: isDark ? "#ffffff" : "#0d0d0f",
-          cursorColor: isDark ? "#ffffff" : "#0d0d0f",
+            : "rgba(23, 26, 29, 0.22)",
+          progressColor: isDark ? "#7fb7e0" : "#3a6f9c",
+          cursorColor: isDark ? "#eef2f5" : "#171a1d",
           barWidth: 3,
           barGap: 3,
           barRadius: 99,
@@ -267,7 +317,7 @@ export default function VoiceCloningPage() {
           setAudioBlob(blob);
           setIsRecording(false);
           const url = URL.createObjectURL(blob);
-          setAudioUrl(url);
+          updateAudioUrl(url);
         });
 
         record.on("record-progress", (time: number) => {
@@ -279,7 +329,7 @@ export default function VoiceCloningPage() {
       }
     };
 
-    initWaveSurfer();
+    void initWaveSurfer();
 
     return () => {
       isDestroyed = true;
@@ -291,7 +341,7 @@ export default function VoiceCloningPage() {
       wavesurferRef.current = null;
       recordPluginRef.current = null;
     };
-  }, []);
+  }, [updateAudioUrl]);
 
   useEffect(() => {
     if (audioUrl && wavesurferRef.current && !isRecording) {
@@ -301,6 +351,25 @@ export default function VoiceCloningPage() {
       });
     }
   }, [audioUrl, isRecording]);
+
+  const validateAndLoadFile = (file: File) => {
+    if (!file.type.startsWith("audio/")) {
+      toast.error(
+        "Please select a valid audio file (WAV, MP3, WebM, OGG, FLAC).",
+      );
+      return;
+    }
+    if (file.size === 0) {
+      toast.error("The selected audio file is empty.");
+      return;
+    }
+    if (file.size > MAX_UPLOAD_BYTES) {
+      toast.error("Audio file exceeds Inworld's 12MB upload limit.");
+      return;
+    }
+    setAudioBlob(file);
+    updateAudioUrl(URL.createObjectURL(file));
+  };
 
   const togglePlayback = () => {
     if (wavesurferRef.current) {
@@ -312,11 +381,15 @@ export default function VoiceCloningPage() {
   const startRecording = async () => {
     if (recordPluginRef.current) {
       try {
-        setAudioUrl(null);
+        updateAudioUrl(null);
+        setAudioBlob(null);
         trigger("nudge");
         await recordPluginRef.current.startRecording();
       } catch (error: unknown) {
         console.error("Microphone access denied:", error);
+        toast.error(
+          "Microphone access was denied. Allow mic permissions to record.",
+        );
       }
     }
   };
@@ -345,62 +418,51 @@ export default function VoiceCloningPage() {
     if (wavesurferRef.current) {
       wavesurferRef.current.empty();
     }
-    setAudioUrl(null);
+    updateAudioUrl(null);
     setAudioBlob(null);
     setIsPlaying(false);
     setCurrentTime(0);
     setDuration(0);
     setRecordTime(0);
+    if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      setAudioBlob(file);
-      const url = URL.createObjectURL(file);
-      setAudioUrl(url);
-    }
+    if (file) validateAndLoadFile(file);
   };
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setIsDragging(false);
     const file = e.dataTransfer.files?.[0];
-    if (file) {
-      setAudioBlob(file);
-      const url = URL.createObjectURL(file);
-      setAudioUrl(url);
-    }
-  };
-
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-    if (!isDragging) setIsDragging(true);
-  };
-
-  const handleDragLeave = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(false);
+    if (file) validateAndLoadFile(file);
   };
 
   const handleCreateVoice = async () => {
     if (!audioBlob) return;
-    setIsProcessing(true);
 
-    const toastId = toast.loading("Cloning your voice...");
-
-    const voiceName = voiceNameRef.current?.value;
+    const voiceName = voiceNameRef.current?.value.trim() ?? "";
     if (!voiceName) {
-      toast.error("Please enter a name for your voice", { id: toastId });
-      setIsProcessing(false);
+      toast.error("Please enter a name for your voice");
+      voiceNameRef.current?.focus();
       return;
     }
-    const tagStrings = tagsRef.current?.value;
-    const description = descriptionRef.current?.value;
 
+    if (audioBlob.size > MAX_UPLOAD_BYTES) {
+      toast.error("Audio sample exceeds Inworld's 12MB upload limit.");
+      return;
+    }
+
+    setIsProcessing(true);
+    const toastId = toast.loading("Cloning your voice with Inworld...");
+
+    const tagStrings = tagsRef.current?.value ?? "";
+    const description = descriptionRef.current?.value.trim() || undefined;
     const tags = tagStrings
-      ? tagStrings.split(",").map((tag) => tag.trim())
-      : [];
+      .split(",")
+      .map((tag) => tag.trim())
+      .filter(Boolean);
 
     try {
       trigger("nudge");
@@ -412,32 +474,52 @@ export default function VoiceCloningPage() {
         lang_code: langCode,
         tags,
         name: voiceName,
+        removeBackgroundNoise,
       });
 
-      toast.success("Voice created successfully", { id: toastId });
+      toast.success(`"${voiceName}" cloned successfully`, { id: toastId });
       trigger("success");
+      void refreshCapacity();
+
+      if (voiceNameRef.current) voiceNameRef.current.value = "";
+      if (descriptionRef.current) descriptionRef.current.value = "";
+      if (tagsRef.current) tagsRef.current.value = "";
+      clearAudio();
     } catch (error: unknown) {
       if (isAbortError(error)) return;
       trigger("error");
-      toast.error("Could not create voice", { id: toastId });
-      console.error("Voice cloning error: ", error);
+      toast.error(getErrorMessage(error, "Could not create voice"), {
+        id: toastId,
+      });
+      console.error("Voice cloning error:", error);
     } finally {
       setIsProcessing(false);
     }
   };
 
   return (
-    <div className="min-h-full px-5 py-6 sm:px-7 sm:py-8 lg:px-8 lg:py-8">
+    <div className="min-h-full px-5 py-6 sm:px-8 sm:py-8 lg:px-10 lg:py-8">
       <div className="mx-auto max-w-[1280px] space-y-6 animate-editorial-enter">
         {/* Header */}
-        <header className="space-y-1">
-          <h1 className="font-serif font-normal text-3xl sm:text-[2.3rem] tracking-[-0.03em] leading-[1.08] text-foreground">
-            Voice Cloning
-          </h1>
-          <p className="text-[13px] text-muted-foreground max-w-xl leading-relaxed">
-            Record or upload a clean 5 to 15 second speech sample to build a
-            custom voice profile.
-          </p>
+        <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div className="space-y-1">
+            <h1 className="font-serif font-normal text-3xl sm:text-[2.3rem] tracking-[-0.03em] leading-[1.08] text-foreground">
+              Voice Cloning
+            </h1>
+            <p className="text-[13px] text-muted-foreground max-w-xl leading-relaxed">
+              Record or upload 3 to 30 seconds of clean speech (up to 12MB) to
+              build a private instant voice clone.
+            </p>
+          </div>
+
+          {capacity && capacity.maxCustomVoices !== null && (
+            <div className="inline-flex items-center gap-2 rounded-xl bg-card border border-border px-4 py-2 text-xs text-muted-foreground shrink-0">
+              <span>Custom voice slots</span>
+              <span className="font-mono font-semibold text-foreground tabular-nums">
+                {capacity.usedCustomVoices} / {capacity.maxCustomVoices}
+              </span>
+            </div>
+          )}
         </header>
 
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
@@ -446,11 +528,11 @@ export default function VoiceCloningPage() {
             {/* Voice Details Card */}
             <section className="bento-card p-6 space-y-5">
               <div className="flex items-center gap-2.5">
-                <span className="flex size-8 items-center justify-center rounded-full bg-secondary text-foreground">
+                <span className="flex size-8 items-center justify-center rounded-xl bg-secondary text-foreground">
                   <UserIcon weight="bold" className="size-4" />
                 </span>
-                <h2 className="text-[15px] font-bold tracking-[-0.02em] text-foreground">
-                  Voice Details
+                <h2 className="font-serif font-normal text-lg tracking-[-0.02em] text-foreground">
+                  Voice details
                 </h2>
               </div>
 
@@ -458,22 +540,22 @@ export default function VoiceCloningPage() {
                 <div className="space-y-2">
                   <Label
                     htmlFor="voiceName"
-                    className="text-xs font-semibold text-foreground"
+                    className="text-xs font-medium text-foreground"
                   >
-                    Voice Name *
+                    Voice name *
                   </Label>
                   <Input
                     id="voiceName"
                     ref={voiceNameRef}
                     placeholder="e.g. Documentary Narrator"
-                    className="bg-secondary/75 border-0 h-11 rounded-2xl px-4 text-sm shadow-none"
+                    className="bg-secondary/75 border-0 h-11 rounded-xl px-4 text-sm shadow-none"
                   />
                 </div>
 
                 <div className="space-y-2">
                   <Label
                     htmlFor="desc"
-                    className="text-xs font-semibold text-foreground"
+                    className="text-xs font-medium text-foreground"
                   >
                     Description
                   </Label>
@@ -481,7 +563,7 @@ export default function VoiceCloningPage() {
                     id="desc"
                     ref={descriptionRef}
                     placeholder="Describe this voice (e.g. warm, measured, conversational)"
-                    className="resize-none bg-secondary/75 border-0 h-24 rounded-2xl p-4 text-sm shadow-none"
+                    className="resize-none bg-secondary/75 border-0 h-24 rounded-xl p-4 text-sm shadow-none"
                   />
                 </div>
 
@@ -489,23 +571,23 @@ export default function VoiceCloningPage() {
                   <div className="space-y-2">
                     <Label
                       htmlFor="langCode"
-                      className="text-xs font-semibold text-foreground"
+                      className="text-xs font-medium text-foreground"
                     >
                       Language
                     </Label>
                     <Select value={langCode} onValueChange={setLangCode}>
                       <SelectTrigger
                         id="langCode"
-                        className="w-full bg-secondary/75 border-0 h-11 rounded-2xl px-4 text-sm shadow-none"
+                        className="w-full bg-secondary/75 border-0 h-11 rounded-xl px-4 text-sm shadow-none"
                       >
                         <SelectValue placeholder="Select a language" />
                       </SelectTrigger>
-                      <SelectContent className="rounded-2xl">
+                      <SelectContent className="rounded-xl">
                         {LANG_CODES.map((code) => (
                           <SelectItem
                             key={code}
                             value={code}
-                            className="rounded-xl cursor-pointer"
+                            className="rounded-lg cursor-pointer"
                           >
                             {LANG_LABELS[code] ?? code}
                           </SelectItem>
@@ -517,7 +599,7 @@ export default function VoiceCloningPage() {
                   <div className="space-y-2">
                     <Label
                       htmlFor="tags"
-                      className="text-xs font-semibold text-foreground"
+                      className="text-xs font-medium text-foreground"
                     >
                       Tags
                     </Label>
@@ -525,9 +607,28 @@ export default function VoiceCloningPage() {
                       id="tags"
                       ref={tagsRef}
                       placeholder="narration, calm, clear"
-                      className="bg-secondary/75 border-0 h-11 rounded-2xl px-4 text-sm shadow-none"
+                      className="bg-secondary/75 border-0 h-11 rounded-xl px-4 text-sm shadow-none"
                     />
                   </div>
+                </div>
+
+                <div className="bento-row p-3.5 flex items-center justify-between gap-4">
+                  <div>
+                    <Label
+                      htmlFor="removeNoise"
+                      className="text-xs font-medium text-foreground cursor-pointer"
+                    >
+                      Remove background noise
+                    </Label>
+                    <p className="text-[11px] text-muted-foreground">
+                      Recommended when recording in untreated rooms
+                    </p>
+                  </div>
+                  <Switch
+                    id="removeNoise"
+                    checked={removeBackgroundNoise}
+                    onCheckedChange={setRemoveBackgroundNoise}
+                  />
                 </div>
               </div>
             </section>
@@ -535,11 +636,11 @@ export default function VoiceCloningPage() {
             {/* Audio Sample Capture Card */}
             <section className="bento-card p-6 space-y-5">
               <div className="flex items-center gap-2.5">
-                <span className="flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                <span className="flex size-8 items-center justify-center rounded-xl bg-primary text-primary-foreground">
                   <MicrophoneIcon weight="fill" className="size-4" />
                 </span>
-                <h2 className="text-[15px] font-bold tracking-[-0.02em] text-foreground">
-                  Audio Sample
+                <h2 className="font-serif font-normal text-lg tracking-[-0.02em] text-foreground">
+                  Audio sample
                 </h2>
               </div>
 
@@ -551,17 +652,17 @@ export default function VoiceCloningPage() {
                 }}
                 className="w-full"
               >
-                <TabsList className="bg-secondary/85 p-1 rounded-full h-11 w-full flex mb-5 border-0">
+                <TabsList className="bg-secondary/85 p-1 rounded-xl h-11 w-full flex mb-5 border-0">
                   <TabsTrigger
                     value="upload"
-                    className="flex-1 rounded-full data-[state=active]:bg-primary data-[state=active]:text-primary-foreground font-semibold text-xs h-full gap-2 transition-all"
+                    className="flex-1 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground font-medium text-xs h-full gap-2 transition-all"
                   >
                     <CloudArrowUpIcon className="size-3.5 shrink-0" />
                     <span>Upload file</span>
                   </TabsTrigger>
                   <TabsTrigger
                     value="record"
-                    className="flex-1 rounded-full data-[state=active]:bg-primary data-[state=active]:text-primary-foreground font-semibold text-xs h-full gap-2 transition-all"
+                    className="flex-1 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground font-medium text-xs h-full gap-2 transition-all"
                   >
                     <MicrophoneIcon className="size-3.5 shrink-0" />
                     <span>Record sample</span>
@@ -574,26 +675,31 @@ export default function VoiceCloningPage() {
                       <button
                         type="button"
                         onDrop={handleDrop}
-                        onDragOver={handleDragOver}
-                        onDragLeave={handleDragLeave}
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          if (!isDragging) setIsDragging(true);
+                        }}
+                        onDragLeave={(e) => {
+                          e.preventDefault();
+                          setIsDragging(false);
+                        }}
                         onClick={() => fileInputRef.current?.click()}
-                        className={`border-2 border-dashed rounded-[22px] p-8 transition-all duration-200 flex flex-col items-center justify-center text-center cursor-pointer min-h-[200px] w-full group ${
+                        className={`border-2 border-dashed rounded-2xl p-8 transition-all duration-200 flex flex-col items-center justify-center text-center cursor-pointer min-h-[200px] w-full group ${
                           isDragging
-                            ? "border-primary bg-secondary scale-[0.995]"
+                            ? "border-[var(--sky-accent)] bg-secondary scale-[0.995]"
                             : "border-border hover:border-foreground/30 bg-secondary/45 hover:bg-secondary/75"
                         }`}
                       >
-                        <div className="size-12 bg-card shadow-xs rounded-full flex items-center justify-center mb-3 transition-transform duration-200 group-hover:scale-105">
+                        <div className="size-12 bg-card border border-border rounded-xl flex items-center justify-center mb-3 transition-transform duration-200 group-hover:scale-105">
                           <CloudArrowUpIcon className="size-5 text-foreground" />
                         </div>
-                        <p className="font-semibold text-sm text-foreground mb-1">
+                        <p className="font-medium text-sm text-foreground mb-1">
                           {isDragging
                             ? "Drop audio file to load"
                             : "Upload an audio file"}
                         </p>
                         <p className="text-xs text-muted-foreground max-w-xs leading-relaxed">
-                          MP3 or WAV up to 10MB. Drag and drop or click to
-                          browse.
+                          WAV, MP3, WebM, OGG, or FLAC up to 12MB.
                         </p>
                       </button>
                       <input
@@ -612,27 +718,27 @@ export default function VoiceCloningPage() {
                   className="mt-0 outline-none space-y-4"
                 >
                   <div className="space-y-2">
-                    <Label className="text-xs font-semibold text-foreground">
+                    <Label className="text-xs font-medium text-foreground">
                       Sample calibration text
                     </Label>
                     <Select
                       value={selectedSentence}
                       onValueChange={setSelectedSentence}
                     >
-                      <SelectTrigger className="w-full bg-secondary/75 border-0 h-11 rounded-2xl px-4 text-sm shadow-none">
+                      <SelectTrigger className="w-full bg-secondary/75 border-0 h-11 rounded-xl px-4 text-sm shadow-none">
                         <SelectValue placeholder="Choose a sample" />
                       </SelectTrigger>
-                      <SelectContent className="rounded-2xl">
+                      <SelectContent className="rounded-xl">
                         {RECORDING_SENTENCES.map((sentence, i) => (
                           <SelectItem
                             key={sentence}
                             value={sentence}
-                            className="rounded-xl cursor-pointer text-sm py-2"
+                            className="rounded-lg cursor-pointer text-sm py-2"
                           >
                             {i === 0
                               ? sentence
-                              : sentence.length > 36
-                                ? `${sentence.substring(0, 36)}...`
+                              : sentence.length > 42
+                                ? `${sentence.substring(0, 42)}...`
                                 : sentence}
                           </SelectItem>
                         ))}
@@ -650,20 +756,20 @@ export default function VoiceCloningPage() {
                   </div>
 
                   {!audioUrl && !isRecording && (
-                    <div className="bento-row rounded-[22px] p-8 flex flex-col items-center justify-center text-center min-h-[200px] w-full animate-panel-swap">
+                    <div className="bento-row rounded-2xl p-8 flex flex-col items-center justify-center text-center min-h-[200px] w-full animate-panel-swap">
                       <Button
                         type="button"
                         onClick={startRecording}
                         aria-label="Start recording"
-                        className="size-16 rounded-full bg-primary hover:bg-primary/90 active:scale-95 text-primary-foreground transition-all mb-4 flex items-center justify-center shadow-md cursor-pointer"
+                        className="size-16 rounded-2xl bg-primary hover:opacity-90 active:scale-95 text-primary-foreground transition-all mb-4 flex items-center justify-center cursor-pointer"
                       >
                         <MicrophoneIcon weight="fill" className="size-6" />
                       </Button>
-                      <p className="font-semibold text-sm text-foreground mb-1">
+                      <p className="font-medium text-sm text-foreground mb-1">
                         Start recording
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        Click the microphone to begin
+                        Aim for 3 to 30 seconds of natural speech
                       </p>
                     </div>
                   )}
@@ -679,10 +785,10 @@ export default function VoiceCloningPage() {
                 }`}
               >
                 <div className="overflow-hidden">
-                  <div className="bento-row rounded-[22px] p-5 relative">
+                  <div className="bento-row rounded-2xl p-5 relative">
                     {isRecording && (
                       <div className="flex items-center justify-between mb-3 animate-panel-swap">
-                        <span className="text-xs text-destructive font-semibold flex items-center gap-2">
+                        <span className="text-xs text-destructive font-medium flex items-center gap-2">
                           <span
                             aria-hidden="true"
                             className={`size-2 rounded-full ${
@@ -701,7 +807,7 @@ export default function VoiceCloningPage() {
 
                     {!isRecording && audioUrl && (
                       <div className="flex justify-end mb-2 animate-panel-swap">
-                        <span className="font-mono text-xs font-semibold text-foreground bg-card px-3 py-1 rounded-full tabular-nums shadow-2xs">
+                        <span className="font-mono text-xs font-medium text-foreground bg-card border border-border px-3 py-1 rounded-lg tabular-nums">
                           {formatTime(currentTime)} / {formatTime(duration)}
                         </span>
                       </div>
@@ -716,7 +822,7 @@ export default function VoiceCloningPage() {
                             type="button"
                             onClick={pauseRecording}
                             variant="outline"
-                            className="rounded-full border-border bg-card hover:bg-accent text-foreground font-semibold text-xs h-9 px-4"
+                            className="rounded-xl border-border bg-card hover:bg-secondary text-foreground font-medium text-xs h-9 px-4"
                           >
                             {isPaused ? (
                               <PlayIcon
@@ -735,7 +841,7 @@ export default function VoiceCloningPage() {
                             type="button"
                             onClick={stopRecording}
                             variant="destructive"
-                            className="rounded-full font-semibold text-xs h-9 px-4"
+                            className="rounded-xl font-medium text-xs h-9 px-4"
                           >
                             <StopIcon
                               weight="fill"
@@ -749,7 +855,7 @@ export default function VoiceCloningPage() {
                           <Button
                             type="button"
                             onClick={togglePlayback}
-                            className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90 active:scale-95 h-9 px-5 cursor-pointer"
+                            className="rounded-xl bg-primary text-primary-foreground hover:opacity-90 active:scale-95 h-9 px-5 cursor-pointer"
                           >
                             {isPlaying ? (
                               <PauseIcon weight="fill" className="size-3.5" />
@@ -764,7 +870,7 @@ export default function VoiceCloningPage() {
                             type="button"
                             onClick={clearAudio}
                             variant="ghost"
-                            className="rounded-full text-muted-foreground hover:text-destructive font-semibold text-xs h-9 px-3.5"
+                            className="rounded-xl text-muted-foreground hover:text-destructive font-medium text-xs h-9 px-3.5"
                           >
                             <TrashIcon className="size-3.5 mr-1.5" />
                             Remove
@@ -779,14 +885,14 @@ export default function VoiceCloningPage() {
               <Button
                 disabled={!audioUrl || isRecording || isProcessing}
                 onClick={handleCreateVoice}
-                className="w-full h-11 rounded-full bg-primary hover:bg-primary/90 active:scale-[0.99] text-primary-foreground font-semibold text-sm transition-all whitespace-nowrap cursor-pointer"
+                className="w-full h-11 rounded-xl bg-primary hover:opacity-90 active:scale-[0.99] text-primary-foreground font-medium text-sm transition-all whitespace-nowrap cursor-pointer"
               >
                 {isProcessing ? (
                   <SpinnerGapIcon className="size-4 mr-2 animate-spin" />
                 ) : (
                   <SparkleIcon weight="fill" className="size-4 mr-2" />
                 )}
-                {isProcessing ? "Creating your voice..." : "Create Voice"}
+                {isProcessing ? "Creating voice..." : "Create voice"}
               </Button>
             </section>
           </div>
@@ -796,15 +902,15 @@ export default function VoiceCloningPage() {
             <section className="bento-card p-6 space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <span className="flex size-8 items-center justify-center rounded-full bg-secondary text-foreground">
+                  <span className="flex size-8 items-center justify-center rounded-xl bg-secondary text-foreground">
                     <WaveformIcon weight="fill" className="size-4" />
                   </span>
-                  <h2 className="text-[15px] font-bold tracking-[-0.02em] text-foreground">
-                    Your Cloned Voices
+                  <h2 className="font-serif font-normal text-lg tracking-[-0.02em] text-foreground">
+                    Your cloned voices
                   </h2>
                 </div>
                 {clonedVoices && (
-                  <span className="rounded-full bg-secondary px-3 py-1 font-mono text-xs font-semibold text-foreground tabular-nums">
+                  <span className="rounded-lg bg-secondary px-2.5 py-1 font-mono text-xs font-medium text-muted-foreground tabular-nums">
                     {clonedVoices.length}
                   </span>
                 )}
@@ -817,10 +923,10 @@ export default function VoiceCloningPage() {
                 </div>
               ) : clonedVoices.length === 0 ? (
                 <div className="bento-row text-center py-10 px-4">
-                  <div className="size-10 rounded-full bg-card shadow-2xs flex items-center justify-center mx-auto mb-3">
+                  <div className="size-10 rounded-xl bg-card border border-border flex items-center justify-center mx-auto mb-3">
                     <MicrophoneIcon className="size-4 text-muted-foreground" />
                   </div>
-                  <p className="text-sm font-semibold text-foreground mb-1">
+                  <p className="text-sm font-medium text-foreground mb-1">
                     No cloned voices yet
                   </p>
                   <p className="text-xs text-muted-foreground leading-relaxed max-w-[240px] mx-auto">
@@ -834,14 +940,14 @@ export default function VoiceCloningPage() {
                     <div key={voice._id} className="bento-row p-4 space-y-3">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 flex-1">
-                          <h3 className="text-[14px] font-bold text-foreground truncate">
+                          <h3 className="text-[14px] font-medium text-foreground truncate">
                             {voice.displayName}
                           </h3>
                           <span className="font-mono text-[11px] text-muted-foreground block truncate mt-0.5">
                             {voice.inworldVoiceId}
                           </span>
                         </div>
-                        <span className="font-mono text-[10px] font-semibold text-foreground bg-card px-2.5 py-1 rounded-full shrink-0 shadow-2xs">
+                        <span className="font-mono text-[10px] font-medium text-foreground bg-card border border-border px-2 py-1 rounded-lg shrink-0">
                           {LANG_LABELS[voice.langCode ?? "EN_US"] ??
                             voice.langCode ??
                             "English (US)"}
@@ -863,7 +969,7 @@ export default function VoiceCloningPage() {
                           {voice.tags.map((tag) => (
                             <span
                               key={tag}
-                              className="text-[11px] font-medium text-muted-foreground bg-card px-2.5 py-0.5 rounded-full shadow-2xs"
+                              className="text-[11px] font-medium text-muted-foreground bg-card border border-border px-2 py-0.5 rounded-md"
                             >
                               #{tag}
                             </span>
@@ -873,20 +979,26 @@ export default function VoiceCloningPage() {
 
                       <div className="flex items-center gap-2 pt-2">
                         <Button
-                          asChild
-                          variant="ghost"
-                          onClick={() => handleUseVoice(voice.inworldVoiceId!)}
-                          className="flex-1 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground font-semibold text-xs h-9 transition-all"
+                          type="button"
+                          onClick={() =>
+                            voice.inworldVoiceId &&
+                            handleUseVoice(voice.inworldVoiceId)
+                          }
+                          className="flex-1 rounded-xl bg-primary text-primary-foreground hover:opacity-90 font-medium text-xs h-9 cursor-pointer"
                         >
-                          <Link href="/app/text-to-speech">Use Voice</Link>
+                          Use voice
                         </Button>
                         <button
                           type="button"
                           onClick={() =>
-                            handleDeleteVoice(voice._id, voice.displayName)
+                            setVoiceToDelete({
+                              id: voice._id,
+                              inworldVoiceId: voice.inworldVoiceId,
+                              name: voice.displayName,
+                            })
                           }
                           aria-label={`Delete ${voice.displayName}`}
-                          className="flex size-9 items-center justify-center rounded-full bg-card text-muted-foreground hover:text-destructive hover:shadow-xs transition-all cursor-pointer"
+                          className="flex size-9 items-center justify-center rounded-xl bg-card border border-border text-muted-foreground hover:text-destructive transition-colors cursor-pointer"
                         >
                           <TrashIcon className="size-3.5" />
                         </button>
@@ -899,29 +1011,27 @@ export default function VoiceCloningPage() {
 
             <section className="bento-card p-6 space-y-4">
               <div className="flex items-center gap-2.5">
-                <span className="flex size-8 items-center justify-center rounded-full bg-secondary text-foreground">
+                <span className="flex size-8 items-center justify-center rounded-xl bg-secondary text-foreground">
                   <LightbulbIcon weight="bold" className="size-4" />
                 </span>
-                <h2 className="text-[15px] font-bold tracking-[-0.02em] text-foreground">
-                  Recording Guidelines
+                <h2 className="font-serif font-normal text-lg tracking-[-0.02em] text-foreground">
+                  Recording guidelines
                 </h2>
               </div>
 
               <div className="space-y-3 text-xs text-muted-foreground leading-relaxed">
                 <div className="bento-row p-4 space-y-1">
-                  <h3 className="font-semibold text-foreground">Delivery</h3>
+                  <h3 className="font-medium text-foreground">Delivery</h3>
                   <p>
-                    Speak naturally with expression. Flat, monotone audio
-                    produces flat results. Record in a quiet room free of echo.
+                    Speak naturally with expression in a quiet room free of echo
+                    and background music.
                   </p>
                 </div>
                 <div className="bento-row p-4 space-y-1">
-                  <h3 className="font-semibold text-foreground">
-                    Audio Quality
-                  </h3>
+                  <h3 className="font-medium text-foreground">Sample length</h3>
                   <p>
-                    Aim for 5 to 15 seconds of clear speech at 22kHz or higher,
-                    avoiding microphone clipping or loud peaks.
+                    Inworld instant cloning accepts 3 to 30 seconds of speech
+                    (files longer than 30s are trimmed automatically).
                   </p>
                 </div>
               </div>
@@ -934,9 +1044,9 @@ export default function VoiceCloningPage() {
         open={voiceToDelete !== null}
         onOpenChange={(open) => !open && setVoiceToDelete(null)}
       >
-        <AlertDialogContent className="bg-card border-border rounded-[26px] max-w-md">
+        <AlertDialogContent className="bg-card border-border rounded-2xl max-w-md">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-base font-bold text-destructive flex items-center gap-2">
+            <AlertDialogTitle className="text-base font-semibold text-destructive flex items-center gap-2">
               <WarningIcon className="size-4" />
               Delete voice
             </AlertDialogTitle>
@@ -945,11 +1055,11 @@ export default function VoiceCloningPage() {
               <span className="font-semibold text-foreground">
                 &ldquo;{voiceToDelete?.name}&rdquo;
               </span>
-              ? This action cannot be undone.
+              ? This removes it from Resonance and your Inworld workspace.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="mt-4">
-            <AlertDialogCancel className="rounded-full h-9 px-4 text-xs font-semibold">
+            <AlertDialogCancel className="rounded-xl h-9 px-4 text-xs font-medium">
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction
@@ -957,7 +1067,7 @@ export default function VoiceCloningPage() {
                 trigger("error");
                 void handleConfirmDelete();
               }}
-              className="rounded-full bg-destructive hover:bg-destructive/90 text-destructive-foreground h-9 px-4 text-xs font-semibold"
+              className="rounded-xl bg-destructive hover:bg-destructive/90 text-destructive-foreground h-9 px-4 text-xs font-medium"
             >
               Delete
             </AlertDialogAction>

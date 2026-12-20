@@ -1,7 +1,9 @@
 "use client";
 
 import {
+  ArrowsClockwiseIcon,
   ClockCounterClockwiseIcon,
+  DownloadSimpleIcon,
   FunnelSimpleIcon,
   GlobeHemisphereWestIcon,
   ListBulletsIcon,
@@ -10,9 +12,11 @@ import {
   PlayIcon,
   PlusIcon,
   PulseIcon,
+  SpinnerGapIcon,
   SquaresFourIcon,
+  TrashIcon,
 } from "@phosphor-icons/react";
-import { useQuery } from "convex/react";
+import { useAction, useMutation, useQuery } from "convex/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -31,9 +35,15 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { WaveformPlayer } from "@/components/waveform-player/WaveformPlayer";
 import { api } from "../../../../convex/_generated/api";
-import type { Doc } from "../../../../convex/_generated/dataModel";
+import type { Doc, Id } from "../../../../convex/_generated/dataModel";
 
 const NO_DESCRIPTION = "No vocal description available for this voice.";
+
+function getErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof Error && error.message) return error.message;
+  if (typeof error === "string" && error.trim()) return error;
+  return fallback;
+}
 
 export default function VoicesPage() {
   const trigger = useHaptics();
@@ -44,15 +54,34 @@ export default function VoicesPage() {
   const [selectedClass, setSelectedClass] = useState("all");
   const [activeTab, setActiveTab] = useState("registry");
   const [viewMode, setViewMode] = useState<"list" | "grid">("list");
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [downloadingId, setDownloadingId] = useState<Id<"generations"> | null>(
+    null,
+  );
 
   const voices = useQuery(api.voice.getUserVoices);
   const generations = useQuery(api.inworld.listUserGenerations);
+  const seedDefaultVoices = useAction(api.voice.seedDefaultVoices);
+  const deleteGeneration = useMutation(api.inworld.deleteUserGeneration);
 
   const voicesList: Doc<"voices">[] = voices ?? [];
   const historyList: Doc<"generations">[] = useMemo(
     () => (generations ?? []).filter((g) => !g.isPreview),
     [generations],
   );
+
+  const availableLocales = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const v of voicesList) {
+      if (v.langCode) {
+        const prefix = v.langCode.split(/[_-]/)[0].toLowerCase();
+        if (prefix && !map.has(prefix)) {
+          map.set(prefix, v.langCode.toUpperCase());
+        }
+      }
+    }
+    return Array.from(map.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+  }, [voicesList]);
 
   const voiceNameByInworldId = useMemo(() => {
     const map = new Map<string, string>();
@@ -72,7 +101,8 @@ export default function VoicesPage() {
       const searchMatch =
         q === "" ||
         name.toLowerCase().includes(q) ||
-        desc.toLowerCase().includes(q);
+        desc.toLowerCase().includes(q) ||
+        (voice.tags?.some((t) => t.toLowerCase().includes(q)) ?? false);
 
       const accent = voice.langCode ?? "";
       const localeMatch =
@@ -98,8 +128,30 @@ export default function VoicesPage() {
     }
   };
 
+  const handleSyncVoices = async () => {
+    setIsSyncing(true);
+    const toastId = toast.loading("Syncing studio voices from Inworld...");
+    try {
+      const result = await seedDefaultVoices({});
+      toast.success(
+        result.added > 0
+          ? `Added ${result.added} studio voices (${result.total} total)`
+          : `All ${result.total} studio voices are already synced`,
+        { id: toastId },
+      );
+      trigger("success");
+    } catch (error) {
+      trigger("error");
+      toast.error(getErrorMessage(error, "Could not sync voices"), {
+        id: toastId,
+      });
+    } finally {
+      setIsSyncing(false);
+    }
+  };
+
   return (
-    <div className="min-h-full px-5 py-6 sm:px-7 sm:py-8 lg:px-8 lg:py-8">
+    <div className="min-h-full px-5 py-6 sm:px-8 sm:py-8 lg:px-10 lg:py-8">
       <div className="mx-auto max-w-[1280px] space-y-6 animate-editorial-enter">
         {/* Header */}
         <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -108,20 +160,37 @@ export default function VoicesPage() {
               Voice Library
             </h1>
             <p className="text-[13px] text-muted-foreground max-w-xl leading-relaxed">
-              Browse studio speakers and your cloned profiles, or replay past
-              audio generations.
+              Browse studio speakers and your cloned profiles, or replay and
+              export past audio generations.
             </p>
           </div>
 
-          <Button
-            asChild
-            className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-5 text-xs font-semibold shrink-0 w-full sm:w-auto"
-          >
-            <Link href="/app/voice-cloning">
-              <PlusIcon weight="bold" className="size-3.5 mr-1.5" />
-              Clone Custom Voice
-            </Link>
-          </Button>
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleSyncVoices}
+              disabled={isSyncing}
+              className="rounded-xl bg-card border-border h-10 px-4 text-xs font-medium cursor-pointer"
+            >
+              {isSyncing ? (
+                <SpinnerGapIcon className="size-3.5 mr-1.5 animate-spin" />
+              ) : (
+                <ArrowsClockwiseIcon className="size-3.5 mr-1.5" />
+              )}
+              Sync voices
+            </Button>
+
+            <Button
+              asChild
+              className="rounded-xl bg-primary text-primary-foreground hover:opacity-90 h-10 px-5 text-xs font-medium shrink-0"
+            >
+              <Link href="/app/voice-cloning">
+                <PlusIcon weight="bold" className="size-3.5 mr-1.5" />
+                Clone voice
+              </Link>
+            </Button>
+          </div>
         </header>
 
         {/* Tabs & View Switcher */}
@@ -131,10 +200,10 @@ export default function VoicesPage() {
           className="w-full space-y-5"
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <TabsList className="bg-card p-1.5 rounded-full h-11 w-full sm:w-auto shadow-xs border-0">
+            <TabsList className="bg-card border border-border p-1 rounded-xl h-11 w-full sm:w-auto">
               <TabsTrigger
                 value="registry"
-                className="flex-1 sm:flex-initial rounded-full px-5 h-8 text-xs font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-xs gap-2 transition-all"
+                className="flex-1 sm:flex-initial rounded-lg px-4 h-8 text-xs font-medium data-[state=active]:bg-primary data-[state=active]:text-primary-foreground gap-2 transition-all"
               >
                 <SquaresFourIcon className="size-3.5" />
                 <span>Profiles</span>
@@ -146,10 +215,10 @@ export default function VoicesPage() {
               </TabsTrigger>
               <TabsTrigger
                 value="generations"
-                className="flex-1 sm:flex-initial rounded-full px-5 h-8 text-xs font-semibold data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-xs gap-2 transition-all"
+                className="flex-1 sm:flex-initial rounded-lg px-4 h-8 text-xs font-medium data-[state=active]:bg-primary data-[state=active]:text-primary-foreground gap-2 transition-all"
               >
                 <ClockCounterClockwiseIcon className="size-3.5" />
-                <span>History Logs</span>
+                <span>History logs</span>
                 {historyList.length > 0 && (
                   <span className="font-mono text-[11px] opacity-75">
                     {historyList.length}
@@ -159,12 +228,12 @@ export default function VoicesPage() {
             </TabsList>
 
             {activeTab === "registry" && (
-              <div className="inline-flex items-center gap-1 bg-card p-1.5 rounded-full shadow-xs self-end sm:self-auto">
+              <div className="inline-flex items-center gap-1 bg-card border border-border p-1 rounded-xl self-end sm:self-auto">
                 <button
                   type="button"
                   aria-label="List view"
                   onClick={() => setViewMode("list")}
-                  className={`flex size-8 items-center justify-center rounded-full transition-colors cursor-pointer ${
+                  className={`flex size-8 items-center justify-center rounded-lg transition-colors cursor-pointer ${
                     viewMode === "list"
                       ? "bg-primary text-primary-foreground"
                       : "text-muted-foreground hover:text-foreground"
@@ -176,7 +245,7 @@ export default function VoicesPage() {
                   type="button"
                   aria-label="Grid view"
                   onClick={() => setViewMode("grid")}
-                  className={`flex size-8 items-center justify-center rounded-full transition-colors cursor-pointer ${
+                  className={`flex size-8 items-center justify-center rounded-lg transition-colors cursor-pointer ${
                     viewMode === "grid"
                       ? "bg-primary text-primary-foreground"
                       : "text-muted-foreground hover:text-foreground"
@@ -193,12 +262,12 @@ export default function VoicesPage() {
             <div className="bento-card p-3.5 sm:p-4">
               <div className="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center">
                 <div className="relative flex-1">
-                  <MagnifyingGlassIcon className="absolute left-4 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
+                  <MagnifyingGlassIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
                   <Input
-                    placeholder="Search voice names or descriptions..."
+                    placeholder="Search voices, tags, or descriptions..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-11 bg-secondary/75 border-0 h-10 rounded-full text-sm shadow-none focus-visible:ring-1"
+                    className="pl-10 bg-secondary/75 border-0 h-10 rounded-xl text-sm shadow-none focus-visible:ring-1"
                   />
                 </div>
 
@@ -207,26 +276,23 @@ export default function VoicesPage() {
                     value={selectedLocale}
                     onValueChange={setSelectedLocale}
                   >
-                    <SelectTrigger className="w-full lg:w-[175px] bg-secondary/75 border-0 h-10 rounded-full text-xs font-medium px-4 shadow-none">
+                    <SelectTrigger className="w-full lg:w-[175px] bg-secondary/75 border-0 h-10 rounded-xl text-xs font-medium px-3.5 shadow-none">
                       <div className="flex items-center gap-2 truncate">
                         <GlobeHemisphereWestIcon className="size-3.5 text-muted-foreground shrink-0" />
-                        <SelectValue placeholder="All Locales" />
+                        <SelectValue placeholder="All locales" />
                       </div>
                     </SelectTrigger>
                     <SelectContent
                       position="popper"
                       sideOffset={6}
-                      className="rounded-2xl"
+                      className="rounded-xl"
                     >
-                      <SelectItem value="all">All Locales</SelectItem>
-                      <SelectItem value="en">English (EN)</SelectItem>
-                      <SelectItem value="fr">Francais (FR)</SelectItem>
-                      <SelectItem value="hi">Hindi (HI)</SelectItem>
-                      <SelectItem value="es">Espanol (ES)</SelectItem>
-                      <SelectItem value="de">Deutsch (DE)</SelectItem>
-                      <SelectItem value="ja">Japanese (JA)</SelectItem>
-                      <SelectItem value="it">Italiano (IT)</SelectItem>
-                      <SelectItem value="zh">Chinese (ZH)</SelectItem>
+                      <SelectItem value="all">All locales</SelectItem>
+                      {availableLocales.map(([prefix, label]) => (
+                        <SelectItem key={prefix} value={prefix}>
+                          {label}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
 
@@ -234,20 +300,20 @@ export default function VoicesPage() {
                     value={selectedClass}
                     onValueChange={setSelectedClass}
                   >
-                    <SelectTrigger className="w-full lg:w-[175px] bg-secondary/75 border-0 h-10 rounded-full text-xs font-medium px-4 shadow-none">
+                    <SelectTrigger className="w-full lg:w-[175px] bg-secondary/75 border-0 h-10 rounded-xl text-xs font-medium px-3.5 shadow-none">
                       <div className="flex items-center gap-2 truncate">
                         <FunnelSimpleIcon className="size-3.5 text-muted-foreground shrink-0" />
-                        <SelectValue placeholder="All Classes" />
+                        <SelectValue placeholder="All classes" />
                       </div>
                     </SelectTrigger>
                     <SelectContent
                       position="popper"
                       sideOffset={6}
-                      className="rounded-2xl"
+                      className="rounded-xl"
                     >
-                      <SelectItem value="all">All Classes</SelectItem>
-                      <SelectItem value="public">Public Studio</SelectItem>
-                      <SelectItem value="cloned">Cloned Voice</SelectItem>
+                      <SelectItem value="all">All classes</SelectItem>
+                      <SelectItem value="public">Public studio</SelectItem>
+                      <SelectItem value="cloned">Cloned voice</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -264,36 +330,52 @@ export default function VoicesPage() {
                     key={idx}
                     className="bento-row p-4 flex items-center gap-4"
                   >
-                    <Skeleton className="size-10 rounded-full shrink-0" />
+                    <Skeleton className="size-10 rounded-xl shrink-0" />
                     <div className="flex-1 space-y-2">
                       <Skeleton className="h-4 w-40 rounded-full" />
                       <Skeleton className="h-3 w-64 rounded-full" />
                     </div>
-                    <Skeleton className="h-8 w-20 rounded-full" />
+                    <Skeleton className="h-8 w-20 rounded-xl" />
                   </div>
                 ))}
               </div>
             ) : voicesList.length === 0 ? (
               <div className="bento-card text-center py-20 px-6">
-                <div className="size-12 bg-secondary rounded-full flex items-center justify-center mx-auto mb-4">
+                <div className="size-12 bg-secondary rounded-xl flex items-center justify-center mx-auto mb-4">
                   <MusicNotesSimpleIcon className="size-5 text-muted-foreground" />
                 </div>
-                <h2 className="text-base font-bold text-foreground mb-1.5">
+                <h2 className="font-serif text-xl font-normal text-foreground mb-1.5">
                   No voice profiles found
                 </h2>
                 <p className="text-sm text-muted-foreground max-w-sm mx-auto leading-relaxed mb-6">
-                  Your library is currently empty. Clone your first voice to
-                  start generating narration.
+                  Sync studio speakers from Inworld or clone your own custom
+                  voice to get started.
                 </p>
-                <Button
-                  asChild
-                  className="rounded-full bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-6 text-xs font-semibold"
-                >
-                  <Link href="/app/voice-cloning">
-                    <PlusIcon weight="bold" className="size-3.5 mr-1.5" />
-                    Clone Custom Voice
-                  </Link>
-                </Button>
+                <div className="flex flex-wrap items-center justify-center gap-3">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleSyncVoices}
+                    disabled={isSyncing}
+                    className="rounded-xl h-10 px-5 text-xs font-medium"
+                  >
+                    {isSyncing ? (
+                      <SpinnerGapIcon className="size-3.5 mr-1.5 animate-spin" />
+                    ) : (
+                      <ArrowsClockwiseIcon className="size-3.5 mr-1.5" />
+                    )}
+                    Sync studio voices
+                  </Button>
+                  <Button
+                    asChild
+                    className="rounded-xl bg-primary text-primary-foreground hover:opacity-90 h-10 px-5 text-xs font-medium"
+                  >
+                    <Link href="/app/voice-cloning">
+                      <PlusIcon weight="bold" className="size-3.5 mr-1.5" />
+                      Clone voice
+                    </Link>
+                  </Button>
+                </div>
               </div>
             ) : filteredVoices.length === 0 ? (
               <div className="bento-card text-center py-16 px-6 space-y-4 animate-panel-swap">
@@ -309,7 +391,7 @@ export default function VoicesPage() {
                     setSelectedLocale("all");
                     setSelectedClass("all");
                   }}
-                  className="rounded-full h-9 px-5 text-xs font-semibold"
+                  className="rounded-xl h-9 px-5 text-xs font-medium"
                 >
                   Reset filters
                 </Button>
@@ -319,7 +401,7 @@ export default function VoicesPage() {
                 key="list-view"
                 className="bento-card p-5 sm:p-6 animate-panel-swap"
               >
-                <div className="hidden md:grid grid-cols-12 gap-4 px-4 pb-3 text-[11.5px] font-medium text-muted-foreground">
+                <div className="hidden md:grid grid-cols-12 gap-4 px-4 pb-3 text-[11.5px] font-medium text-muted-foreground border-b border-border/70 mb-2.5">
                   <div className="col-span-4">Voice</div>
                   <div className="col-span-2">Locale</div>
                   <div className="col-span-3">Description</div>
@@ -327,7 +409,7 @@ export default function VoicesPage() {
                   <div className="col-span-2 text-right">Action</div>
                 </div>
 
-                <div className="space-y-2.5">
+                <div className="space-y-2">
                   {filteredVoices.map((voice) => {
                     const isCloned = !voice.isPublic;
                     const voiceName = voice.displayName || "Unnamed voice";
@@ -339,18 +421,18 @@ export default function VoicesPage() {
                         className="bento-row px-4 py-3 grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-4 items-center group"
                       >
                         <div className="md:col-span-4 flex items-center gap-3 min-w-0">
-                          <div className="size-9 rounded-full bg-card shadow-2xs flex items-center justify-center text-xs font-bold text-foreground shrink-0 group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
+                          <div className="size-9 rounded-xl bg-card border border-border flex items-center justify-center text-xs font-semibold text-foreground shrink-0 group-hover:bg-primary group-hover:text-primary-foreground group-hover:border-primary transition-colors">
                             {voiceName[0]}
                           </div>
                           <div className="flex items-center gap-2 min-w-0">
-                            <span className="text-[13.5px] font-semibold text-foreground truncate">
+                            <span className="text-[13.5px] font-medium text-foreground truncate">
                               {voiceName}
                             </span>
                             <span
-                              className={`text-[10px] font-semibold px-2.5 py-0.5 rounded-full shrink-0 ${
+                              className={`text-[10px] font-medium px-2 py-0.5 rounded-md shrink-0 ${
                                 isCloned
                                   ? "bg-primary text-primary-foreground"
-                                  : "bg-card text-muted-foreground shadow-2xs"
+                                  : "bg-card border border-border text-muted-foreground"
                               }`}
                             >
                               {isCloned ? "Cloned" : "Public"}
@@ -358,7 +440,7 @@ export default function VoicesPage() {
                           </div>
                         </div>
 
-                        <div className="md:col-span-2 font-mono text-xs text-muted-foreground">
+                        <div className="md:col-span-2 font-mono text-xs text-[var(--sky-accent)]">
                           {voice.langCode ?? "N/A"}
                         </div>
 
@@ -376,9 +458,10 @@ export default function VoicesPage() {
                           <button
                             type="button"
                             onClick={() =>
-                              handleUseVoice(voice.inworldVoiceId ?? voice._id)
+                              voice.inworldVoiceId &&
+                              handleUseVoice(voice.inworldVoiceId)
                             }
-                            className="rounded-full bg-card hover:bg-primary text-foreground hover:text-primary-foreground shadow-2xs text-xs font-semibold px-4 h-8 transition-colors cursor-pointer"
+                            className="rounded-lg bg-card border border-border hover:bg-primary text-foreground hover:text-primary-foreground hover:border-primary text-xs font-medium px-4 h-8 transition-colors cursor-pointer"
                           >
                             Select
                           </button>
@@ -407,25 +490,25 @@ export default function VoicesPage() {
                       <div className="space-y-4">
                         <div className="flex items-center justify-between gap-2">
                           <span
-                            className={`text-[10.5px] font-semibold px-3 py-1 rounded-full ${
+                            className={`text-[10.5px] font-medium px-2.5 py-0.5 rounded-md ${
                               isCloned
                                 ? "bg-primary text-primary-foreground"
                                 : "bg-secondary text-muted-foreground"
                             }`}
                           >
-                            {isCloned ? "Cloned Voice" : "Public Studio"}
+                            {isCloned ? "Cloned voice" : "Public studio"}
                           </span>
-                          <span className="font-mono text-[11px] text-muted-foreground">
+                          <span className="font-mono text-[11px] text-[var(--sky-accent)]">
                             {voice.langCode ?? "N/A"}
                           </span>
                         </div>
 
                         <div className="flex items-center justify-between gap-3">
                           <div className="flex items-center gap-3 min-w-0">
-                            <div className="size-10 rounded-full bg-secondary flex items-center justify-center font-bold text-sm text-foreground shrink-0">
+                            <div className="size-10 rounded-xl bg-secondary flex items-center justify-center font-semibold text-sm text-foreground shrink-0">
                               {voiceName[0]}
                             </div>
-                            <h3 className="text-[15px] font-bold text-foreground truncate">
+                            <h3 className="text-[15px] font-medium text-foreground truncate">
                               {voiceName}
                             </h3>
                           </div>
@@ -434,9 +517,10 @@ export default function VoicesPage() {
                             type="button"
                             aria-label={`Use ${voiceName}`}
                             onClick={() =>
-                              handleUseVoice(voice.inworldVoiceId ?? voice._id)
+                              voice.inworldVoiceId &&
+                              handleUseVoice(voice.inworldVoiceId)
                             }
-                            className="flex size-9 items-center justify-center rounded-full bg-primary text-primary-foreground hover:opacity-90 active:scale-95 transition-all shrink-0 cursor-pointer"
+                            className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground hover:opacity-90 active:scale-95 transition-all shrink-0 cursor-pointer"
                           >
                             <PlayIcon
                               weight="fill"
@@ -475,7 +559,7 @@ export default function VoicesPage() {
                     key={idx}
                     className="bento-row p-4 flex items-center gap-4"
                   >
-                    <Skeleton className="h-8 w-64 rounded-full" />
+                    <Skeleton className="h-8 w-64 rounded-xl" />
                     <Skeleton className="h-4 flex-1 rounded-full" />
                     <Skeleton className="h-4 w-24 rounded-full" />
                   </div>
@@ -483,10 +567,10 @@ export default function VoicesPage() {
               </div>
             ) : historyList.length === 0 ? (
               <div className="bento-card text-center py-20 px-6">
-                <div className="size-12 bg-secondary rounded-full flex items-center justify-center mx-auto mb-4">
+                <div className="size-12 bg-secondary rounded-xl flex items-center justify-center mx-auto mb-4">
                   <ClockCounterClockwiseIcon className="size-5 text-muted-foreground" />
                 </div>
-                <h2 className="text-base font-bold text-foreground mb-1.5">
+                <h2 className="font-serif text-xl font-normal text-foreground mb-1.5">
                   No history logs yet
                 </h2>
                 <p className="text-sm text-muted-foreground max-w-sm mx-auto leading-relaxed">
@@ -499,7 +583,9 @@ export default function VoicesPage() {
                 {historyList.map((g) => {
                   const voiceName =
                     voiceNameByInworldId.get(g.inworldVoiceId ?? "") ??
+                    g.inworldVoiceId ??
                     "Unknown voice";
+                  const ext = g.format?.toLowerCase() || "mp3";
                   return (
                     <div
                       key={g._id}
@@ -514,16 +600,74 @@ export default function VoicesPage() {
                         {g.prompt}
                       </p>
 
-                      <div className="flex flex-wrap items-center gap-2.5 text-xs text-muted-foreground shrink-0">
-                        <span className="font-semibold text-foreground">
-                          {voiceName}
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground shrink-0">
+                        <span className="font-medium text-[var(--sky-accent)]">
+                          @{voiceName}
                         </span>
-                        <span className="font-mono text-[10.5px] uppercase font-semibold px-2.5 py-0.5 rounded-full bg-card shadow-2xs">
-                          {g.format}
+                        <span className="font-mono text-[10.5px] uppercase font-medium px-2 py-0.5 rounded-md bg-card border border-border">
+                          {ext}
                         </span>
                         <span className="font-mono text-[11px] tabular-nums">
                           {new Date(g._creationTime).toLocaleDateString()}
                         </span>
+
+                        <button
+                          type="button"
+                          aria-label="Download audio"
+                          disabled={downloadingId === g._id || !g.audioUrl}
+                          onClick={async () => {
+                            if (!g.audioUrl) return;
+                            try {
+                              setDownloadingId(g._id);
+                              const response = await fetch(g.audioUrl);
+                              if (!response.ok) throw new Error("Fetch failed");
+                              const blob = await response.blob();
+                              const url = window.URL.createObjectURL(blob);
+                              const a = document.createElement("a");
+                              a.style.display = "none";
+                              a.href = url;
+                              a.download = `resonance-${g._id}.${ext}`;
+                              document.body.appendChild(a);
+                              a.click();
+                              a.remove();
+                              window.URL.revokeObjectURL(url);
+                              trigger("success");
+                            } catch {
+                              toast.error("Could not download audio file");
+                            } finally {
+                              setDownloadingId(null);
+                            }
+                          }}
+                          className="flex size-8 items-center justify-center rounded-lg bg-card border border-border text-muted-foreground hover:text-foreground transition-colors cursor-pointer disabled:opacity-40"
+                        >
+                          {downloadingId === g._id ? (
+                            <SpinnerGapIcon className="size-3.5 animate-spin" />
+                          ) : (
+                            <DownloadSimpleIcon className="size-3.5" />
+                          )}
+                        </button>
+
+                        <button
+                          type="button"
+                          aria-label="Delete generation"
+                          onClick={async () => {
+                            trigger("error");
+                            try {
+                              await deleteGeneration({ generationId: g._id });
+                              toast.success("Generation deleted");
+                            } catch (err) {
+                              toast.error(
+                                getErrorMessage(
+                                  err,
+                                  "Could not delete generation",
+                                ),
+                              );
+                            }
+                          }}
+                          className="flex size-8 items-center justify-center rounded-lg bg-card border border-border text-muted-foreground hover:text-destructive transition-colors cursor-pointer"
+                        >
+                          <TrashIcon className="size-3.5" />
+                        </button>
                       </div>
                     </div>
                   );

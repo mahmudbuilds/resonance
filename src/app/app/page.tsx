@@ -293,13 +293,15 @@ export default function DashboardOverviewPage() {
             <div className="grid grid-cols-3 gap-4 divide-x divide-border/70">
               <div className="space-y-1">
                 <div className="text-2xl sm:text-[1.75rem] font-normal tracking-[-0.03em] tabular-nums text-foreground leading-none">
-                  3
+                  2
                 </div>
-                <div className="text-xs text-muted-foreground pt-1">models</div>
+                <div className="text-xs text-muted-foreground pt-1">
+                  TTS-2 models
+                </div>
               </div>
               <div className="pl-4 space-y-1">
                 <div className="text-2xl sm:text-[1.75rem] font-normal tracking-[-0.03em] tabular-nums text-foreground leading-none">
-                  16+
+                  200+
                 </div>
                 <div className="text-xs text-muted-foreground pt-1">
                   locales

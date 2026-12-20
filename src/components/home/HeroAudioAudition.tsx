@@ -292,7 +292,7 @@ export function HeroAudioAudition() {
               </div>
               <div>
                 <div className="text-2xl font-normal tracking-tight tabular-nums text-foreground">
-                  3
+                  2
                 </div>
                 <div className="text-[10.5px] text-muted-foreground mt-0.5">
                   models

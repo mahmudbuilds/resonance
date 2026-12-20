@@ -1,62 +1,122 @@
 "use node";
-import { performance } from "node:perf_hooks";
 
-import { InworldTTS } from "@inworld/tts";
-import { action } from "./_generated/server";
-import { convexToJson, v } from "convex/values";
-import { api, internal } from "./_generated/api";
+import { v } from "convex/values";
+import { internal } from "./_generated/api";
+import { action, internalAction } from "./_generated/server";
+import {
+  cloneVoiceRest,
+  DEFAULT_TTS_MODEL,
+  deleteVoiceRest,
+  formatInworldError,
+  getCustomVoiceCapacityRest,
+  getInworldApiKeys,
+  InworldApiError,
+  type InworldAudioEncoding,
+  type InworldDeliveryMode,
+  type InworldTextNormalization,
+  isKeyExhaustionError,
+  listVoicesRest,
+  synthesizeSpeechRest,
+} from "./lib/inworldApi";
 
-if (!globalThis.performance) {
-  (globalThis as any).performance = performance;
-}
+const deliveryModeValidator = v.union(
+  v.literal("STABLE"),
+  v.literal("BALANCED"),
+  v.literal("CREATIVE"),
+);
 
-// Shared helper to extract a voice ID from an Inworld clone response
-type CloneVoiceResponse = {
-  voice?: { voiceId?: string; id?: string; name?: string };
-  voiceId?: string;
-  id?: string;
-  name?: string;
-};
+const encodingValidator = v.union(
+  v.literal("MP3"),
+  v.literal("WAV"),
+  v.literal("OGG_OPUS"),
+  v.literal("FLAC"),
+);
 
-function getClonedVoiceId(response: CloneVoiceResponse) {
-  return (
-    response.voice?.voiceId ??
-    response.voice?.id ??
-    response.voice?.name ??
-    response.voiceId ??
-    response.id ??
-    response.name
-  );
-}
+const normalizationValidator = v.union(v.literal("ON"), v.literal("OFF"));
 
 export const listVoices = action({
   args: {},
-  handler: async (ctx) => {
-    const keys = [
-      process.env.INWORLD_API_KEY,
-      process.env.INWORLD_API_KEY2,
-      process.env.INWORLD_API_KEY3,
-    ].filter((key): key is string => typeof key === "string" && key.trim() !== "");
-
+  handler: async () => {
+    const keys = getInworldApiKeys();
     if (keys.length === 0) {
       throw new Error("No Inworld API keys configured.");
     }
 
     for (const key of keys) {
       try {
-        const tts = InworldTTS({ apiKey: key });
-        return await tts.listVoices();
-      } catch (error: any) {
-        const errorMessage = error?.message?.toLowerCase() || "";
-        const statusCode = error?.status || error?.code || error?.response?.status;
-        if (errorMessage.includes("no credits remaining") || statusCode === 402) {
+        return await listVoicesRest(key);
+      } catch (error) {
+        if (isKeyExhaustionError(error)) {
           console.warn("Inworld API key out of credits, trying next key...");
           continue;
         }
-        throw error;
+        throw new Error(formatInworldError(error));
       }
     }
     throw new Error("All Inworld API keys are exhausted.");
+  },
+});
+
+export const getCustomVoiceCapacity = action({
+  args: {},
+  handler: async (ctx) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) {
+      return { usedCustomVoices: 0, maxCustomVoices: null };
+    }
+
+    const keys = getInworldApiKeys();
+    if (keys.length === 0) {
+      return { usedCustomVoices: 0, maxCustomVoices: null };
+    }
+
+    for (const key of keys) {
+      try {
+        return await getCustomVoiceCapacityRest(key);
+      } catch (error) {
+        if (isKeyExhaustionError(error)) continue;
+        console.warn("Failed to read custom voice capacity:", error);
+        return { usedCustomVoices: 0, maxCustomVoices: null };
+      }
+    }
+    return { usedCustomVoices: 0, maxCustomVoices: null };
+  },
+});
+
+export const deleteRemoteVoice = internalAction({
+  args: {
+    inworldVoiceId: v.optional(v.string()),
+    voiceIdByKeySlot: v.optional(v.record(v.string(), v.string())),
+  },
+  handler: async (_ctx, { inworldVoiceId, voiceIdByKeySlot }) => {
+    const keys = getInworldApiKeys();
+    if (keys.length === 0) return;
+
+    const targets: Array<{ key: string; voiceId: string }> = [];
+    if (voiceIdByKeySlot) {
+      for (const [slotStr, remoteId] of Object.entries(voiceIdByKeySlot)) {
+        const idx = Number.parseInt(slotStr, 10);
+        if (!Number.isNaN(idx) && keys[idx] && remoteId) {
+          targets.push({ key: keys[idx], voiceId: remoteId });
+        }
+      }
+    } else if (inworldVoiceId && keys[0]) {
+      targets.push({ key: keys[0], voiceId: inworldVoiceId });
+    }
+
+    for (const target of targets) {
+      try {
+        await deleteVoiceRest(target.key, target.voiceId);
+      } catch (error) {
+        if (error instanceof InworldApiError && error.status === 404) {
+          continue;
+        }
+        console.warn(
+          `Could not delete remote Inworld voice ${target.voiceId}:`,
+          formatInworldError(error),
+        );
+      }
+    }
   },
 });
 
@@ -64,183 +124,213 @@ export const generateSpeech = action({
   args: {
     text: v.string(),
     voice: v.string(),
-    model: v.string(),
-    speakingRate: v.number(),
-    temperature: v.number(),
+    model: v.optional(v.string()),
+    speakingRate: v.optional(v.number()),
+    temperature: v.optional(v.number()),
+    deliveryMode: v.optional(deliveryModeValidator),
+    encoding: v.optional(encodingValidator),
+    language: v.optional(v.string()),
+    applyTextNormalization: v.optional(normalizationValidator),
+    enhanceGeneration: v.optional(v.boolean()),
   },
-  handler: async (ctx, { text, voice, model, speakingRate, temperature }) => {
+  handler: async (
+    ctx,
+    {
+      text,
+      voice,
+      model,
+      speakingRate,
+      temperature,
+      deliveryMode,
+      encoding,
+      language,
+      applyTextNormalization,
+      enhanceGeneration,
+    },
+  ) => {
     const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Please sign in to generate speech.");
 
-    if (!identity) throw new Error("User not authenticated");
+    const trimmedText = text.trim();
+    if (!trimmedText) throw new Error("Please enter text to synthesize.");
+    if (trimmedText.length > 5000) {
+      throw new Error("Scripts are limited to 5,000 characters per render.");
+    }
 
     const user = await ctx.runQuery(internal.users.getUserByToken, {
       tokenIdentifier: identity.tokenIdentifier,
     });
-    if (!user) throw new Error("User not found");
-
-    const requiredCredits = text.length;
-    if (user.credits < requiredCredits) {
+    if (!user) {
       throw new Error(
-        `Insufficient credits. This generation requires ${requiredCredits} characters, but your balance is ${user.credits}.`
+        "Your account profile is still syncing. Please try again in a moment.",
       );
     }
 
-    const keys = [
-      process.env.INWORLD_API_KEY,
-      process.env.INWORLD_API_KEY2,
-      process.env.INWORLD_API_KEY3,
-    ].filter((key): key is string => typeof key === "string" && key.trim() !== "");
+    const requiredCredits = trimmedText.length;
+    if (user.credits < requiredCredits) {
+      throw new Error(
+        `Insufficient credits. This script needs ${requiredCredits.toLocaleString()} characters, but your balance is ${user.credits.toLocaleString()}.`,
+      );
+    }
 
+    const keys = getInworldApiKeys();
     if (keys.length === 0) {
       throw new Error("No Inworld API keys configured.");
     }
 
-    // Look up the voice document once (may be null for stock voices)
     const voiceDoc = await ctx.runQuery(internal.voice.getVoiceByInworldId, {
       inworldVoiceId: voice,
     });
+
+    const chosenModel = model?.trim() || DEFAULT_TTS_MODEL;
+    const chosenEncoding: InworldAudioEncoding = encoding ?? "MP3";
+    const chosenDelivery: InworldDeliveryMode = deliveryMode ?? "BALANCED";
+    const chosenNormalization: InworldTextNormalization | undefined =
+      applyTextNormalization;
 
     for (let i = 0; i < keys.length; i++) {
       const key = keys[i];
       const keySlot = String(i);
 
       try {
-
-        // --- Lazy Auto-Clone: resolve the correct voice ID for this key slot ---
+        // Lazy auto-clone onto fallback key slots when a cloned voice has cached audio
         let effectiveVoiceId = voice;
 
-        if (voiceDoc && voiceDoc.voiceIdByKeySlot) {
+        if (voiceDoc?.voiceIdByKeySlot) {
           const mappedId = voiceDoc.voiceIdByKeySlot[keySlot];
           if (mappedId) {
-            // This key slot already has a cloned voice ID — use it
             effectiveVoiceId = mappedId;
-            console.log(`Using cached voice ID "${mappedId}" for key slot ${keySlot}`);
           } else if (voiceDoc.sampleStorageId) {
-            // Fallback key with no mapped ID — auto-clone from cached audio
-            console.log(`Auto-cloning voice "${voiceDoc.displayName}" for key slot ${keySlot}...`);
-
             const sampleBlob = await ctx.storage.get(voiceDoc.sampleStorageId);
             if (sampleBlob) {
-              const sampleBytes = await sampleBlob.arrayBuffer();
-              const ttsClone = InworldTTS({ apiKey: key, timeout: 300_000 });
-              const clonedVoice = await ttsClone.cloneVoice({
-                audioSamples: [new Uint8Array(sampleBytes)],
+              const sampleBytes = new Uint8Array(
+                await sampleBlob.arrayBuffer(),
+              );
+              const cloned = await cloneVoiceRest(key, {
+                audioSample: sampleBytes,
                 displayName: voiceDoc.displayName,
-                lang: voiceDoc.langCode || "EN_US",
-                removeBackgroundNoise: true,
+                langCode: voiceDoc.langCode || "EN_US",
+                removeBackgroundNoise: voiceDoc.removeBackgroundNoise ?? true,
               });
-
-              const newVoiceId = getClonedVoiceId(clonedVoice);
-              if (newVoiceId) {
-                // Persist the new mapping so future requests skip the clone step
-                await ctx.runMutation(internal.voice.saveKeySlotVoiceId, {
-                  voiceDocId: voiceDoc._id,
-                  keySlot,
-                  inworldVoiceId: newVoiceId,
-                });
-                effectiveVoiceId = newVoiceId;
-                console.log(`Auto-cloned voice ID "${newVoiceId}" saved for key slot ${keySlot}`);
-              } else {
-                console.warn(`Auto-clone returned no voice ID for key slot ${keySlot}, falling back to original`);
-              }
-            } else {
-              console.warn(`Cached audio sample not found for voice "${voiceDoc.displayName}", using original voice ID`);
+              await ctx.runMutation(internal.voice.saveKeySlotVoiceId, {
+                voiceDocId: voiceDoc._id,
+                keySlot,
+                inworldVoiceId: cloned.voiceId,
+              });
+              effectiveVoiceId = cloned.voiceId;
             }
           }
         }
-        // For stock/public voices (no voiceDoc or no voiceIdByKeySlot), effectiveVoiceId stays as the original
 
-        // --- Generate speech with the resolved voice ID ---
-        const tts = InworldTTS({ apiKey: key });
-        const audio = await tts.generate({
-          text,
-          voice: effectiveVoiceId,
-          model,
-          speakingRate,
+        const result = await synthesizeSpeechRest(key, {
+          text: trimmedText,
+          voiceId: effectiveVoiceId,
+          modelId: chosenModel,
+          speakingRate: speakingRate ?? 1.0,
           temperature,
-          encoding: "MP3",
+          deliveryMode: chosenDelivery,
+          encoding: chosenEncoding,
+          language: language || undefined,
+          applyTextNormalization: chosenNormalization,
+          enhanceGeneration: enhanceGeneration ?? false,
+          endUserId: user._id,
         });
 
-        const audioBlob = new Blob([audio as unknown as Uint8Array<ArrayBuffer>], {
-          type: "audio/mpeg",
-        });
+        const audioBlob = new Blob(
+          [result.audioBytes as unknown as Uint8Array<ArrayBuffer>],
+          { type: result.mimeType },
+        );
 
-        const storedAudioBlobUrl = await ctx.storage.store(audioBlob);
-        const audioUrl = await ctx.storage.getUrl(storedAudioBlobUrl);
-        await ctx.runMutation(api.inworld.saveAudio, {
-          userId: user._id,
-          inworldVoiceId: voice, // Keep original voice ID for the generations record
-          prompt: text,
-          storageId: storedAudioBlobUrl,
-          audioUrl: audioUrl!,
-        });
+        const storageId = await ctx.storage.store(audioBlob);
+        const audioUrl = await ctx.storage.getUrl(storageId);
 
-        // Deduct used credits
-        await ctx.runMutation(internal.users.deductCredits, {
-          userId: user._id,
-          amount: requiredCredits,
-        });
+        if (!audioUrl) {
+          await ctx.storage.delete(storageId);
+          throw new Error("Could not generate playback URL for stored audio.");
+        }
 
-        return [storedAudioBlobUrl, audioUrl];
-      } catch (error: any) {
-        const errorMessage = error?.message?.toLowerCase() || "";
-        const statusCode = error?.status || error?.code || error?.response?.status;
-        if (errorMessage.includes("no credits remaining") || statusCode === 402) {
-          console.warn(`Inworld API key out of credits (slot ${i}), trying next key...`);
+        try {
+          await ctx.runMutation(internal.inworld.recordGeneration, {
+            userId: user._id,
+            inworldVoiceId: voice,
+            prompt: trimmedText,
+            storageId,
+            audioUrl,
+            format: result.extension,
+            isPreview: false,
+            model: result.modelId,
+            deliveryMode: chosenModel.startsWith("inworld-tts-2")
+              ? chosenDelivery
+              : undefined,
+            speakingRate: speakingRate ?? 1.0,
+            charsUsed: requiredCredits,
+          });
+        } catch (dbErr) {
+          await ctx.storage.delete(storageId);
+          throw dbErr;
+        }
+
+        return [storageId, audioUrl] as const;
+      } catch (error) {
+        if (isKeyExhaustionError(error)) {
+          console.warn(
+            `Inworld API key slot ${i} exhausted, trying next key...`,
+          );
           continue;
         }
-        throw error;
+        throw new Error(formatInworldError(error));
       }
     }
-    
+
     throw new Error("All Inworld API keys are exhausted.");
   },
 });
 
-
 export const generatePreviewSpeeches = action({
   args: { voiceIds: v.array(v.string()) },
   handler: async (ctx, { voiceIds }) => {
-    const keys = [
-      process.env.INWORLD_API_KEY,
-      process.env.INWORLD_API_KEY2,
-      process.env.INWORLD_API_KEY3,
-    ].filter((key): key is string => typeof key === "string" && key.trim() !== "");
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("User not authenticated");
 
+    const keys = getInworldApiKeys();
     if (keys.length === 0) {
       throw new Error("No Inworld API keys configured.");
     }
 
-    const tts = InworldTTS({ apiKey: keys[0] });
     const previewPrompt =
-      "Hi everyone! I am so excited to give you an exclusive first look at what we've been working on. This is just a quick preview to set the stage for what’s coming next, so let's get right into it!";
+      "Hi everyone! I am glad to give you a quick first look at how this voice sounds in a calm, natural studio read.";
 
     const results = await Promise.allSettled(
       voiceIds.map(async (voiceId) => {
-        const audio = await tts.generate({
+        const result = await synthesizeSpeechRest(keys[0], {
           text: previewPrompt,
-          voice: voiceId,
-          model: "inworld-tts-2",
-          speakingRate: 1,
-          temperature: 0.7,
+          voiceId,
+          modelId: DEFAULT_TTS_MODEL,
+          speakingRate: 1.0,
+          deliveryMode: "BALANCED",
           encoding: "MP3",
         });
-        const audioBlob = new Blob([audio as unknown as Uint8Array<ArrayBuffer>], {
-          type: "audio/mpeg",
-        });
-        const storedAudioBlobUrl = await ctx.storage.store(audioBlob);
-        const audioUrl = await ctx.storage.getUrl(storedAudioBlobUrl);
+
+        const audioBlob = new Blob(
+          [result.audioBytes as unknown as Uint8Array<ArrayBuffer>],
+          { type: result.mimeType },
+        );
+        const storageId = await ctx.storage.store(audioBlob);
+        const audioUrl = await ctx.storage.getUrl(storageId);
+
         if (audioUrl) {
-          await ctx.runMutation(api.inworld.saveAudio, {
+          await ctx.runMutation(internal.inworld.recordGeneration, {
             inworldVoiceId: voiceId,
             prompt: previewPrompt,
-            storageId: storedAudioBlobUrl,
+            storageId,
             audioUrl,
+            format: result.extension,
             isPreview: true,
+            model: result.modelId,
           });
         }
         return { voiceId, audioUrl };
-      })
+      }),
     );
 
     return results;

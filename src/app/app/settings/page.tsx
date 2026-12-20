@@ -73,8 +73,8 @@ export default function SettingsPage() {
   useEffect(() => {
     const start = Date.now();
     fetch("/favicon.ico", { method: "HEAD" })
-      .then(() => setLatency(Date.now() - start))
-      .catch(() => setLatency(12));
+      .then((res) => setLatency(res.ok ? Date.now() - start : null))
+      .catch(() => setLatency(null));
   }, []);
 
   const hasChanges = Boolean(
@@ -93,10 +93,16 @@ export default function SettingsPage() {
     trigger("nudge");
     setIsUpdating(true);
     try {
-      await user.update({
-        firstName,
-        lastName,
-      });
+      const nameChanged =
+        firstName !== (user.firstName || "") ||
+        lastName !== (user.lastName || "");
+
+      if (nameChanged) {
+        await user.update({
+          firstName,
+          lastName,
+        });
+      }
 
       const fullName = `${firstName} ${lastName}`.trim();
       await updateUserSettings({
@@ -127,8 +133,8 @@ export default function SettingsPage() {
   const handleDecommission = async () => {
     trigger("error");
     setIsDecommissioning(true);
+    const toastId = toast.loading("Deleting your account...");
     try {
-      toast.loading("Deleting your account...");
       await purgeAccountData();
 
       if (user) {
@@ -136,6 +142,7 @@ export default function SettingsPage() {
       }
 
       toast.success("Account deleted", {
+        id: toastId,
         description: "Your account and audio data have been removed.",
       });
 
@@ -148,6 +155,7 @@ export default function SettingsPage() {
           ? error.message
           : "Session expired. Please sign in again and retry.";
       toast.error("Deletion failed", {
+        id: toastId,
         description: message,
       });
     } finally {

@@ -1,29 +1,41 @@
 import { v } from "convex/values";
-import { internalMutation, internalQuery, mutation, query } from "./_generated/server";
+import { internal } from "./_generated/api";
+import type { Id } from "./_generated/dataModel";
+import {
+  internalMutation,
+  internalQuery,
+  mutation,
+  query,
+} from "./_generated/server";
+
+const STARTER_CREDITS = 5000;
 
 export const storeUser = mutation({
   args: {},
-  handler: async (ctx) => {
+  handler: async (ctx): Promise<Id<"users"> | null> => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) return null;
 
-    // Check if the user already exists
-    const user = await ctx.db
+    const existing = await ctx.db
       .query("users")
       .withIndex("by_token", (q) =>
         q.eq("tokenIdentifier", identity.tokenIdentifier),
       )
       .unique();
 
-    
-    // If user exists, return them
-    if (user) return user;
-    // If new user, create them
+    if (existing) {
+      return existing._id;
+    }
+
     return await ctx.db.insert("users", {
-      name: identity.name!,
-      email: identity.email!,
+      name: identity.name ?? identity.nickname ?? "Creator",
+      email: identity.email ?? undefined,
       tokenIdentifier: identity.tokenIdentifier,
-      credits: 100, // Give them 100 free characters to start
+      credits: STARTER_CREDITS,
+      systemUpdates: true,
+      usageAlerts: true,
+      securityLogs: true,
+      useHaptics: false,
     });
   },
 });
@@ -44,11 +56,12 @@ export const deductCredits = internalMutation({
     amount: v.number(),
   },
   handler: async (ctx, { userId, amount }) => {
+    if (amount < 0) throw new Error("Credit deduction cannot be negative");
     const user = await ctx.db.get(userId);
     if (!user) throw new Error("User not found");
     if (user.credits < amount) {
       throw new Error(
-        `Insufficient credits. You need ${amount} characters of credit, but only have ${user.credits}.`
+        `Insufficient credits. You need ${amount} characters, but only have ${user.credits}.`,
       );
     }
     const remaining = user.credits - amount;
@@ -61,14 +74,13 @@ export const getCurrentUser = query({
   args: {},
   handler: async (ctx) => {
     const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("User not authenticated");
-    const tokenIdentifier = identity.tokenIdentifier;
-    const user = await ctx.db
+    if (!identity) return null;
+    return await ctx.db
       .query("users")
-      .withIndex("by_token", (q) => q.eq("tokenIdentifier", tokenIdentifier))
+      .withIndex("by_token", (q) =>
+        q.eq("tokenIdentifier", identity.tokenIdentifier),
+      )
       .unique();
-    if (!user) throw new Error("User not found");
-    return user;
   },
 });
 
@@ -94,7 +106,15 @@ export const updateUser = mutation({
 
     if (!user) throw new Error("User not found");
 
-    const patchData: Record<string, any> = {};
+    const patchData: {
+      name?: string;
+      email?: string;
+      systemUpdates?: boolean;
+      usageAlerts?: boolean;
+      securityLogs?: boolean;
+      useHaptics?: boolean;
+    } = {};
+
     if (args.name !== undefined) patchData.name = args.name;
     if (args.email !== undefined) patchData.email = args.email;
     if (args.systemUpdates !== undefined)
@@ -125,24 +145,47 @@ export const decommissionAccount = mutation({
 
     if (!user) throw new Error("User not found");
 
-    // 1. Delete all generation records and associated audio files from storage
+    // 1. Delete user generation records and their stored audio blobs
     const generations = await ctx.db
       .query("generations")
       .withIndex("by_user", (q) => q.eq("userId", user._id))
-      .collect();
+      .take(500);
 
     for (const gen of generations) {
-      await ctx.storage.delete(gen.storageId);
+      try {
+        await ctx.storage.delete(gen.storageId);
+      } catch {
+        // Ignore already-removed storage objects
+      }
       await ctx.db.delete(gen._id);
     }
 
-    // 2. Delete all voice clones registered by the user
+    // 2. Delete user-owned cloned voices, cached sample audio, and schedule Inworld cleanup
     const voices = await ctx.db
       .query("voices")
       .withIndex("by_user", (q) => q.eq("userId", user._id))
-      .collect();
+      .take(200);
 
     for (const voice of voices) {
+      if (voice.sampleStorageId) {
+        try {
+          await ctx.storage.delete(voice.sampleStorageId);
+        } catch {
+          // Ignore already-removed storage objects
+        }
+      }
+
+      if (!voice.isPublic) {
+        await ctx.scheduler.runAfter(
+          0,
+          internal.inworldGenerateSpeech.deleteRemoteVoice,
+          {
+            inworldVoiceId: voice.inworldVoiceId,
+            voiceIdByKeySlot: voice.voiceIdByKeySlot,
+          },
+        );
+      }
+
       await ctx.db.delete(voice._id);
     }
 

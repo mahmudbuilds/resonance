@@ -1,44 +1,17 @@
 "use node";
-import { ApiError, InworldTTS } from "@inworld/tts";
+
 import { v } from "convex/values";
-import { api, internal } from "./_generated/api";
+import { internal } from "./_generated/api";
+import type { Id } from "./_generated/dataModel";
 import { action } from "./_generated/server";
-
-type CloneVoiceResponse = {
-  voice?: {
-    voiceId?: string;
-    id?: string;
-    name?: string;
-  };
-  voiceId?: string;
-  id?: string;
-  name?: string;
-};
-
-function getClonedVoiceId(response: CloneVoiceResponse) {
-  return (
-    response.voice?.voiceId ??
-    response.voice?.id ??
-    response.voice?.name ??
-    response.voiceId ??
-    response.id ??
-    response.name
-  );
-}
-
-function getInworldErrorMessage(error: unknown) {
-  if (error instanceof ApiError) {
-    const details =
-      Object.keys(error.details ?? {}).length > 0
-        ? ` Details: ${JSON.stringify(error.details)}`
-        : "";
-    return `Inworld API error${error.code ? ` ${error.code}` : ""}: ${error.message}${details}`;
-  }
-  if (error instanceof Error) {
-    return error.message;
-  }
-  return "Unknown error";
-}
+import {
+  cloneVoiceRest,
+  detectAudioMimeType,
+  formatInworldError,
+  getInworldApiKeys,
+  isKeyExhaustionError,
+  MAX_CLONE_SAMPLE_BYTES,
+} from "./lib/inworldApi";
 
 export const cloneVoice = action({
   args: {
@@ -48,85 +21,112 @@ export const cloneVoice = action({
     audioSample: v.bytes(),
     tags: v.optional(v.array(v.string())),
     description: v.optional(v.string()),
+    removeBackgroundNoise: v.optional(v.boolean()),
   },
   handler: async (
     ctx,
-    { name, lang_code, transcriptions, description, audioSample, tags },
+    {
+      name,
+      lang_code,
+      transcriptions,
+      description,
+      audioSample,
+      tags,
+      removeBackgroundNoise,
+    },
   ) => {
-    const user = await ctx.runQuery(api.users.getCurrentUser);
-    if (!user) throw new Error("User not found");
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new Error("Please sign in to clone a voice.");
 
-    if (audioSample.byteLength === 0) {
-      throw new Error("Audio sample is empty");
+    const user = await ctx.runQuery(internal.users.getUserByToken, {
+      tokenIdentifier: identity.tokenIdentifier,
+    });
+    if (!user) {
+      throw new Error(
+        "Your account profile is still syncing. Please try again in a moment.",
+      );
     }
 
-    // Cache the raw audio in Convex storage for future auto-cloning on fallback keys
-    const sampleStorageId = await ctx.storage.store(
-      new Blob([audioSample], { type: "audio/wav" }),
-    );
+    const trimmedName = name.trim();
+    if (!trimmedName) {
+      throw new Error("Please enter a name for your voice.");
+    }
 
-    const keys = [
-      process.env.INWORLD_API_KEY,
-      process.env.INWORLD_API_KEY2,
-      process.env.INWORLD_API_KEY3,
-    ].filter((key): key is string => typeof key === "string" && key.trim() !== "");
+    if (audioSample.byteLength === 0) {
+      throw new Error("Audio sample is empty.");
+    }
 
+    if (audioSample.byteLength > MAX_CLONE_SAMPLE_BYTES) {
+      throw new Error("Audio sample exceeds Inworld's 12MB upload limit.");
+    }
+
+    const keys = getInworldApiKeys();
     if (keys.length === 0) {
       throw new Error("No Inworld API keys configured.");
     }
 
+    const sampleBytes = new Uint8Array(audioSample);
+    const audioMimeType = detectAudioMimeType(sampleBytes);
+    const cleanedTags = tags
+      ?.map((tag) => tag.trim())
+      .filter((tag) => tag.length > 0);
+    const cleanDescription = description?.trim() || undefined;
+    const denoise = removeBackgroundNoise ?? true;
+
     for (let i = 0; i < keys.length; i++) {
       const key = keys[i];
       const keySlot = String(i);
+
       try {
-        const tts = InworldTTS({ apiKey: key, timeout: 300_000 });
-        const clonedVoice = await tts.cloneVoice({
-          audioSamples: [new Uint8Array(audioSample)],
-          displayName: name,
-          lang: lang_code || "EN_US",
+        const { voiceId } = await cloneVoiceRest(key, {
+          audioSample: sampleBytes,
+          displayName: trimmedName,
+          langCode: lang_code || "EN_US",
           transcriptions,
-          tags,
-          description,
-          removeBackgroundNoise: true,
+          description: cleanDescription,
+          tags: cleanedTags,
+          removeBackgroundNoise: denoise,
         });
 
-        const clonedVoiceId = getClonedVoiceId(clonedVoice);
-        if (clonedVoiceId) {
+        let sampleStorageId: Id<"_storage"> | undefined;
+        try {
+          sampleStorageId = await ctx.storage.store(
+            new Blob([sampleBytes], { type: audioMimeType }),
+          );
 
           await ctx.runMutation(internal.voice.saveClonedVoice, {
-            voiceId: clonedVoiceId,
+            voiceId,
             userId: user._id,
-            name,
-            lang_code,
+            name: trimmedName,
+            lang_code: lang_code || "EN_US",
             transcriptions,
-            tags,
-            description,
+            tags: cleanedTags,
+            description: cleanDescription,
             sampleStorageId,
-            voiceIdByKeySlot: { [keySlot]: clonedVoiceId },
+            audioMimeType,
+            removeBackgroundNoise: denoise,
+            voiceIdByKeySlot: { [keySlot]: voiceId },
           });
-          return clonedVoiceId;
-        } else {
-          console.error("Inworld response missing voice data:", clonedVoice);
-          throw new Error(
-            "Inworld cloned the voice but did not return a voice identifier.",
-          );
+        } catch (persistErr) {
+          if (sampleStorageId) {
+            await ctx.storage.delete(sampleStorageId).catch(() => {});
+          }
+          throw persistErr;
         }
-      } catch (error: any) {
-        const errorMessage = error?.message?.toLowerCase() || "";
-        const statusCode = error?.status || error?.code || error?.response?.status;
-        
-        if (errorMessage.includes("no credits remaining") || statusCode === 402) {
-          console.warn(`Inworld API key out of credits or failed (status ${statusCode}), trying next key...`);
+
+        return voiceId;
+      } catch (error) {
+        if (isKeyExhaustionError(error)) {
+          console.warn(
+            `Inworld API key slot ${i} exhausted during cloning, trying next key...`,
+          );
           continue;
         }
-        
         console.error("Inworld Clone Error:", error);
-        throw new Error(
-          `Failed to clone voice: ${getInworldErrorMessage(error)}`,
-        );
+        throw new Error(`Failed to clone voice: ${formatInworldError(error)}`);
       }
     }
-    
+
     throw new Error("All Inworld API keys are exhausted.");
   },
 });

@@ -38,15 +38,11 @@ const SUPPORTED_LOCALES = [
 const INWORLD_MODELS = [
   {
     name: "inworld-tts-2",
-    note: "Flagship natural prosody and expressive warmth",
+    note: "Flagship quality, natural language steering, 100 ms TTFB",
   },
   {
-    name: "inworld-tts-1.5-max",
-    note: "Extended dynamic range for narration and films",
-  },
-  {
-    name: "inworld-tts-1.5-mini",
-    note: "Low-latency synthesis for rapid script drafts",
+    name: "inworld-tts-2-flash",
+    note: "Lowest latency and cost per character, 20 ms TTFB",
   },
 ];
 
@@ -312,8 +308,8 @@ export default function LandingPage() {
                 Precision over every breath and pause.
               </h2>
               <p className="text-sm sm:text-base text-muted-foreground leading-relaxed max-w-[40ch]">
-                Tune speaking rate from 0.5x to 1.5x and shape vocal variation
-                with temperature controls across three Inworld models.
+                Tune speaking rate from 0.5x to 1.5x and choose delivery mode
+                across Inworld TTS-2 and TTS-2 Flash.
               </p>
               <div className="pt-2">
                 <Link
