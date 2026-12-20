@@ -150,7 +150,7 @@ export default function LandingPage() {
                   asChild
                   className="h-10 px-5 rounded-xl bg-white dark:bg-[#eef2f5] text-[#171a1d] dark:text-[#111519] hover:bg-white/90 dark:hover:bg-white border border-black/[0.06] dark:border-transparent shadow-[0_2px_12px_-2px_rgba(23,26,29,0.08)] font-medium text-sm whitespace-nowrap active:scale-[0.98] transition-[background-color,transform]"
                 >
-                  <Link href="/sign-up">Get started</Link>
+                  <Link href="/sign-up" className="hover:text-white">Get started</Link>
                 </Button>
               </div>
             </header>

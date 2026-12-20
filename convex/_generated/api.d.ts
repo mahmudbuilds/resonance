@@ -11,6 +11,7 @@
 import type * as cloneVoice from "../cloneVoice.js";
 import type * as inworld from "../inworld.js";
 import type * as inworldGenerateSpeech from "../inworldGenerateSpeech.js";
+import type * as lib_inworldApi from "../lib/inworldApi.js";
 import type * as test from "../test.js";
 import type * as users from "../users.js";
 import type * as voice from "../voice.js";
@@ -25,6 +26,7 @@ declare const fullApi: ApiFromModules<{
   cloneVoice: typeof cloneVoice;
   inworld: typeof inworld;
   inworldGenerateSpeech: typeof inworldGenerateSpeech;
+  "lib/inworldApi": typeof lib_inworldApi;
   test: typeof test;
   users: typeof users;
   voice: typeof voice;
