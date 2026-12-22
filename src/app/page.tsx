@@ -169,7 +169,7 @@ export default function LandingPage() {
               </div>
 
               <h1 className="animate-editorial-enter animate-stagger-1 font-serif font-normal text-[#171a1d] dark:text-[#eef2f5] text-[2.5rem] sm:text-[3.7rem] lg:text-[4.55rem] tracking-[-0.03em] leading-[1.04] max-w-[16ch]">
-                The voice studio for stories and agents. Speak clearly, live
+                Create lifelike voices from text, or clone your own.
               </h1>
 
               <div className="animate-editorial-enter animate-stagger-2 mt-7 sm:mt-8">
